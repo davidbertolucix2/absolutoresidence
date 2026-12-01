@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, clearSession, hashPassword, isAdminLogin, loadSession, saveSession } from './auth';
+import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminLogin, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
 import { computeFlow, normalizeFlow, type FlowInput } from '../data/payment';
 import { getUnit } from '../data/units';
@@ -71,7 +71,7 @@ function loadStore(): StoreData {
   const fallback = emptyStore();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    const stored = loadSession();
+    const stored = DEMO_MODE ? DEMO_SESSION : loadSession();
     if (!raw) return { ...fallback, session: stored };
     const parsed = JSON.parse(raw) as Partial<StoreData>;
     const reps = (parsed.reps ?? []).map(migrateRep);
@@ -86,7 +86,7 @@ function loadStore(): StoreData {
       contracts: (parsed.contracts ?? []).map(migrateContract),
     };
   } catch {
-    return fallback;
+    return DEMO_MODE ? { ...fallback, session: DEMO_SESSION } : fallback;
   }
 }
 
@@ -210,6 +210,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return null;
       },
       logout: () => {
+        if (DEMO_MODE) {
+          // na demonstração o acesso fica sempre aberto: "Sair" só volta ao site
+          window.location.assign('/');
+          return;
+        }
         clearSession();
         setData((prev) => ({ ...prev, session: null }));
       },

@@ -9,6 +9,11 @@ const SESSION_KEY = 'absoluto-comercial-session';
 
 export type StoredSession = { repId: string; email: string; name: string; staff: boolean };
 
+// MODO DEMONSTRAÇÃO: entra direto (sem login) com acesso à gestão e à área do corretor.
+// Para voltar a exigir login, troque para false.
+export const DEMO_MODE = true;
+export const DEMO_SESSION: StoredSession = { repId: ADMIN_REP_ID, email: AUTH_EMAIL, name: AUTH_NAME, staff: true };
+
 export function isAdminLogin(user: string, pass: string): boolean {
   return user.trim().toLowerCase() === AUTH_USER && pass === AUTH_PASS;
 }

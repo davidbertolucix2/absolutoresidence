@@ -15,6 +15,7 @@ import { MembersProposals } from './comercial/pages/members/Proposals';
 import { MembersUnits } from './comercial/pages/members/Units';
 import { MembersRanking } from './comercial/pages/members/Ranking';
 import { MembersAccount } from './comercial/pages/members/Account';
+import { MembersMaterials } from './comercial/pages/members/Materials';
 import { HomePage, LazerPage, LocalizacaoPage, ProjetoPage, UnidadesPage } from './Landing';
 
 function ScrollManager() {
@@ -56,6 +57,7 @@ export default function App() {
               <Route path="propostas" element={<MembersProposals />} />
               <Route path="contratos" element={<Navigate to="/membros/propostas" replace />} />
               <Route path="unidades" element={<MembersUnits />} />
+              <Route path="material" element={<MembersMaterials />} />
               <Route path="ranking" element={<MembersRanking />} />
               <Route path="conta" element={<MembersAccount />} />
             </Route>
