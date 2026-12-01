@@ -25,7 +25,7 @@ Base: área de membros da Lume, adaptada para imóveis.
 - Cadastro aberto (nome, e-mail, senha, WhatsApp, CRECI). Conta já entra aprovada; a gestão pode bloquear.
 - Clientes (CRM): dados do comprador para o contrato, etapas (lead → visita → proposta → fechado), follow-up de 7 dias.
 - Propostas: cliente + unidade + fluxo → contrato pronto, assinatura na tela, impressão/PDF e resumo no WhatsApp.
-- Material de divulgação (`/membros/material`): pastas do Drive (etapas da obra, perspectivas, plantas, posts, portfólio/vídeos), destaques e atualizações da obra. Edite em `src/data/materials.ts`.
+- Material de divulgação (`/membros/material`): pastas do Drive (etapas da obra, perspectivas, plantas, posts, portfólio/vídeos), destaques e atualizações da obra. As pastas são lidas ao vivo do Drive por `api/drive-folders.js` (cache de 5 min): toda pasta nova dentro de “Absoluto Residence SC” aparece sozinha. Descrições, capas, destaques e atualizações em `src/data/materials.ts`. Opcional: `GOOGLE_API_KEY` na Vercel para usar a API oficial do Drive.
 - Gestão (`admin`): corretores, comissões (lote semanal), dados da construtora para o contrato, backup JSON.
 
 Os dados ficam no `localStorage` do navegador (como na Lume). Para centralizar entre aparelhos é preciso um banco (ex.: Supabase ou Vercel KV).

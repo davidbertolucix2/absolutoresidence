@@ -1,7 +1,63 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, FileText, FolderOpen, HardHat, Image, MessageCircle, Video } from 'lucide-react';
 import { primaryBtn, secondaryBtn } from '../../chrome';
-import { DRIVE_ROOT, MATERIAL_FOLDERS, MATERIAL_HIGHLIGHTS, OBRA_UPDATES, type MaterialHighlight } from '../../../data/materials';
+import {
+  DEFAULT_COVERS,
+  DRIVE_ROOT,
+  driveFolderUrl,
+  MATERIAL_FOLDERS,
+  MATERIAL_HIGHLIGHTS,
+  OBRA_UPDATES,
+  type MaterialFolder,
+  type MaterialHighlight,
+} from '../../../data/materials';
+
+type LiveFolder = { id: string; name: string };
+
+// Lê as pastas do Drive ao vivo. Pastas conhecidas mantêm descrição e capa; pastas novas entram no fim.
+// Se o Drive não responder, mostra a lista cadastrada.
+function useDriveFolders() {
+  const [folders, setFolders] = useState<MaterialFolder[]>(MATERIAL_FOLDERS);
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/drive-folders')
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((body: { folders?: LiveFolder[] }) => {
+        const list = Array.isArray(body.folders) ? body.folders : [];
+        if (cancelled || list.length === 0) return;
+        const byId = new Map(list.map((item) => [item.id, item]));
+        const known = MATERIAL_FOLDERS.filter((item) => byId.has(item.driveId)).map((item) => ({
+          ...item,
+          title: byId.get(item.driveId)?.name || item.title,
+        }));
+        const knownIds = new Set(MATERIAL_FOLDERS.map((item) => item.driveId));
+        const fresh = list
+          .filter((item) => !knownIds.has(item.id))
+          .map<MaterialFolder>((item, index) => ({
+            id: item.id,
+            driveId: item.id,
+            title: item.name,
+            description: 'Pasta no Drive da construtora.',
+            kind: 'outro',
+            isNew: true,
+            url: driveFolderUrl(item.id),
+            cover: DEFAULT_COVERS[index % DEFAULT_COVERS.length],
+          }));
+        setFolders([...known, ...fresh]);
+        setLive(true);
+      })
+      .catch(() => {
+        /* mantém a lista cadastrada */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { folders, live };
+}
 
 const TYPE_ICON: Record<MaterialHighlight['type'], typeof Video> = { video: Video, pdf: FileText, imagem: Image };
 
@@ -34,6 +90,7 @@ function CopyButton({ url }: { url: string }) {
 }
 
 export function MembersMaterials() {
+  const { folders, live } = useDriveFolders();
   useEffect(() => {
     document.title = 'Material de divulgação — Área do corretor';
   }, []);
@@ -55,9 +112,12 @@ export function MembersMaterials() {
         </a>
       </div>
 
-      <h2 className="ov-serif mt-12 text-2xl">Pastas</h2>
+      <div className="mt-12 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="ov-serif text-2xl">Pastas</h2>
+        {live ? <p className="text-xs text-[color:var(--ov-muted)]">Atualizado automaticamente com o Drive</p> : null}
+      </div>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {MATERIAL_FOLDERS.map((item) => (
+        {folders.map((item) => (
           <article key={item.id} className="ov-card overflow-hidden">
             <a href={item.url} target="_blank" rel="noreferrer" className="group block">
               <div className="aspect-[16/9] overflow-hidden bg-black/20">
@@ -72,6 +132,11 @@ export function MembersMaterials() {
                 <h3 className="flex items-center gap-2 text-lg font-semibold">
                   {item.kind === 'obra' ? <HardHat size={18} className="text-[color:var(--ov-gold)]" /> : <FolderOpen size={18} className="text-[color:var(--ov-gold)]" />}
                   {item.title}
+                  {item.isNew ? (
+                    <span className="rounded-full bg-[color:var(--ov-gold)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#14110c]">
+                      Nova
+                    </span>
+                  ) : null}
                 </h3>
                 <p className="mt-2 text-sm text-[color:var(--ov-muted)]">{item.description}</p>
               </div>

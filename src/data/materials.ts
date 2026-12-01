@@ -1,17 +1,35 @@
 // Material de divulgação para corretores — pasta "Absoluto Residence SC" do Google Drive (YES Construtora).
-// Tudo aponta para as pastas do Drive: o que a construtora subir lá aparece automaticamente para os corretores.
+// As pastas são lidas ao vivo do Drive (api/drive-folders.js): toda pasta nova criada dentro de
+// "Absoluto Residence SC" aparece sozinha na aba Material. A lista abaixo só dá descrição e capa
+// às pastas conhecidas e serve de reserva se o Drive não responder.
 // Para adicionar um destaque ou uma atualização da obra, edite as listas abaixo.
 
 const folder = (id: string) => `https://drive.google.com/drive/folders/${id}`;
 const file = (id: string) => `https://drive.google.com/file/d/${id}/view`;
 
-export const DRIVE_ROOT = folder('1iK9-QZ55adlVK46H233cpEoIp_W4E7tv');
+export const DRIVE_ROOT_ID = '1iK9-QZ55adlVK46H233cpEoIp_W4E7tv';
+export const DRIVE_ROOT = folder(DRIVE_ROOT_ID);
+export const driveFolderUrl = folder;
+
+// Capas usadas, em rodízio, nas pastas novas que ainda não têm capa própria.
+export const DEFAULT_COVERS = [
+  '/img/academia.jpg',
+  '/img/salao-festas.jpg',
+  '/img/bangalos.jpg',
+  '/img/pizza-wine-bar.jpg',
+  '/img/loft-interior.jpg',
+  '/img/localizacao-aerea.jpg',
+  '/img/cozinha-studio.jpg',
+  '/img/apto-2d.jpg',
+];
 
 export type MaterialFolder = {
   id: string;
+  driveId: string;
   title: string;
   description: string;
-  kind: 'obra' | 'imagens' | 'plantas' | 'redes' | 'apresentacao';
+  kind: 'obra' | 'imagens' | 'plantas' | 'redes' | 'apresentacao' | 'outro';
+  isNew?: boolean;
   url: string;
   cover: string;
 };
@@ -22,6 +40,7 @@ export const MATERIAL_FOLDERS: MaterialFolder[] = [
     title: 'Etapas da obra',
     description: 'Fotos e registros do andamento da construção, etapa por etapa.',
     kind: 'obra',
+    driveId: '1KMkOL28wZuxL-2NutLtA0gxyw7bMEErg',
     url: folder('1KMkOL28wZuxL-2NutLtA0gxyw7bMEErg'),
     cover: '/img/fachada-frontal.jpg',
   },
@@ -30,6 +49,7 @@ export const MATERIAL_FOLDERS: MaterialFolder[] = [
     title: 'Perspectivas e imagens',
     description: 'Renders em alta resolução da fachada, tapumes e áreas comuns.',
     kind: 'imagens',
+    driveId: '1UjvVDlmlY2d-NKlIe_dA9-Lcdhl2vn95',
     url: folder('1UjvVDlmlY2d-NKlIe_dA9-Lcdhl2vn95'),
     cover: '/img/hero-noturna.jpg',
   },
@@ -38,6 +58,7 @@ export const MATERIAL_FOLDERS: MaterialFolder[] = [
     title: 'Plantas baixas',
     description: 'Plantas de todas as tipologias: apartamentos, lofts e pavimento tipo.',
     kind: 'plantas',
+    driveId: '1tWfxSo29-lN10M4OB0x0iVTbTSit1uW7',
     url: folder('1tWfxSo29-lN10M4OB0x0iVTbTSit1uW7'),
     cover: '/plantas/planta-pavimento-tipo.jpg',
   },
@@ -46,6 +67,7 @@ export const MATERIAL_FOLDERS: MaterialFolder[] = [
     title: 'Posts para redes sociais',
     description: 'Artes prontas para Instagram, WhatsApp e status.',
     kind: 'redes',
+    driveId: '1FlJFUV51Z54jfjIJVvg7BnpdxIvyz15F',
     url: folder('1FlJFUV51Z54jfjIJVvg7BnpdxIvyz15F'),
     cover: '/img/piscina.jpg',
   },
@@ -54,6 +76,7 @@ export const MATERIAL_FOLDERS: MaterialFolder[] = [
     title: 'Portfólio e vídeos',
     description: 'Folder do empreendimento (PDF) e vídeo de apresentação.',
     kind: 'apresentacao',
+    driveId: '1c1fDFQjjkBC-P_rPFQ2yjqhx6jhP5HgM',
     url: folder('1c1fDFQjjkBC-P_rPFQ2yjqhx6jhP5HgM'),
     cover: '/img/hall.jpg',
   },
