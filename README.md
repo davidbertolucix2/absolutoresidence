@@ -18,11 +18,14 @@ Para atualizar a tabela, edite a lista `AVAILABLE` em `src/data/units.ts`.
 
 ## Área do corretor
 
+> **Modo demonstração ligado** (`DEMO_MODE` em `src/comercial/auth.ts`): `/admin` e `/membros` abrem direto, sem login, com acesso total. Para voltar a exigir login, troque para `false`.
+
 Base: área de membros da Lume, adaptada para imóveis.
 
 - Cadastro aberto (nome, e-mail, senha, WhatsApp, CRECI). Conta já entra aprovada; a gestão pode bloquear.
 - Clientes (CRM): dados do comprador para o contrato, etapas (lead → visita → proposta → fechado), follow-up de 7 dias.
 - Propostas: cliente + unidade + fluxo → contrato pronto, assinatura na tela, impressão/PDF e resumo no WhatsApp.
+- Material de divulgação (`/membros/material`): pastas do Drive (etapas da obra, perspectivas, plantas, posts, portfólio/vídeos), destaques e atualizações da obra. Edite em `src/data/materials.ts`.
 - Gestão (`admin`): corretores, comissões (lote semanal), dados da construtora para o contrato, backup JSON.
 
 Os dados ficam no `localStorage` do navegador (como na Lume). Para centralizar entre aparelhos é preciso um banco (ex.: Supabase ou Vercel KV).
