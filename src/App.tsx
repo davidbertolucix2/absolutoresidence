@@ -8,6 +8,7 @@ import { AdminOverview } from './comercial/pages/admin/Overview';
 import { AdminCadastros } from './comercial/pages/admin/Cadastros';
 import { AdminComissoes } from './comercial/pages/admin/Comissoes';
 import { AdminEmpresa } from './comercial/pages/admin/Empresa';
+import { AdminPropostas } from './comercial/pages/admin/Propostas';
 import { MembersGate } from './comercial/pages/members/MembersGate';
 import { MembersDashboard } from './comercial/pages/members/Dashboard';
 import { MembersClients } from './comercial/pages/members/Clients';
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/proposta" element={<Navigate to="/membros/propostas" replace />} />
             <Route path="/admin" element={<AdminGate />}>
               <Route index element={<AdminOverview />} />
+              <Route path="propostas" element={<AdminPropostas />} />
               <Route path="cadastros" element={<AdminCadastros />} />
               <Route path="comissoes" element={<AdminComissoes />} />
               <Route path="empresa" element={<AdminEmpresa />} />

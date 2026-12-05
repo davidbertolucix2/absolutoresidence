@@ -31,7 +31,7 @@ export function UnitDrawer({ unit, reserved = false, onClose, proposeHref }: Pro
   }, [unit, onClose, zoom]);
 
   const free = unit?.status === 'disponivel' && !reserved;
-  const sim = unit?.price != null && free ? computeFlow(unit.price, presetFlow(kind)) : null;
+  const sim = unit?.price != null && free ? computeFlow(unit.price, presetFlow(kind, unit.price)) : null;
 
   return (
     <AnimatePresence>
@@ -103,7 +103,7 @@ export function UnitDrawer({ unit, reserved = false, onClose, proposeHref }: Pro
                   </div>
                   <ul>
                     {sim.lines.map((line) => (
-                      <li key={line.label}>
+                      <li key={line.key}>
                         <span>{line.label}</span>
                         <strong>
                           {line.count > 1 ? `${line.count}× ` : ''}

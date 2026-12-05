@@ -73,12 +73,12 @@ export function MembersDashboard() {
           <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Dados do comprador para o contrato: CPF, RG, estado civil e endereço.</p>
         </Link>
         <Link to="/membros/unidades" className="ov-card p-6 transition hover:border-[color:var(--ov-gold)]">
-          <h2 className="ov-serif text-2xl">Escolher unidade</h2>
+          <h2 className="ov-serif text-2xl">Disponibilidade</h2>
           <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Andar, planta, valor e box. Toque para abrir a proposta.</p>
         </Link>
         <Link to="/membros/propostas" className="ov-card p-6 transition hover:border-[color:var(--ov-gold)]">
-          <h2 className="ov-serif text-2xl">Gerar contrato</h2>
-          <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Fluxo de pagamento da tabela, contrato pronto e assinatura na tela.</p>
+          <h2 className="ov-serif text-2xl">Nova proposta</h2>
+          <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Fluxo em reais, reserva assinada na tela e sinal por Pix.</p>
         </Link>
       </div>
     </div>
