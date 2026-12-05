@@ -21,7 +21,7 @@ export const BRAND = {
   instagram: '@yesconstrutora',
   instagramUrl: 'https://www.instagram.com/yesconstrutora/',
   // dono da Absoluto — recebe o sinal de reserva via Pix
-  reservationPayee: 'Mario Hassan',
+  reservationPayee: 'Marcio Hasan',
   reservationAmount: 1000,
 };
 

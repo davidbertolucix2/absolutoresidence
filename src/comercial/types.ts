@@ -14,7 +14,7 @@ export type CompanyInfo = {
   cnpj: string;
   address: string;
   email: string;
-  // Pix do sinal de reserva (R$ 1.000 para Mario Hassan, dono da Absoluto)
+  // Pix do sinal de reserva (R$ 1.000 para Marcio Hasan, dono da Absoluto)
   pixKey: string;
   pixName: string;
   pixCity: string;

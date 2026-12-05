@@ -62,7 +62,7 @@ export function AdminEmpresa() {
         </div>
         <label>
           <span className={labelClass}>Chave Pix (CPF, CNPJ, e-mail, celular ou aleatória)</span>
-          <input className={fieldClass} value={form.pixKey} onChange={(e) => setForm((c) => ({ ...c, pixKey: e.target.value }))} placeholder="Chave do Mario Hassan" />
+          <input className={fieldClass} value={form.pixKey} onChange={(e) => setForm((c) => ({ ...c, pixKey: e.target.value }))} placeholder="Chave do Marcio Hasan" />
         </label>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_140px]">
           <label>
