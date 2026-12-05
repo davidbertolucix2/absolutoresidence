@@ -24,13 +24,27 @@ Base: área de membros da Lume, adaptada para imóveis.
 
 - Cadastro aberto (nome, e-mail, senha, WhatsApp, CRECI). Conta já entra aprovada; a gestão pode bloquear.
 - Clientes (CRM): dados do comprador para o contrato, etapas (lead → visita → proposta → fechado), follow-up de 7 dias.
-- Propostas: cliente + unidade + fluxo → contrato pronto, assinatura na tela, impressão/PDF e resumo no WhatsApp.
+- Propostas: empreendimento (Absoluto ou Prime) + cliente + unidade + fluxo **em reais** (entrada, reforços, chaves e desconto em R$; as mensais recebem o saldo e os centavos vão para a última parcela, então a soma fecha exatamente). Ao enviar, a proposta vai para o CRM da construtora.
+- Reserva: o corretor vê só o termo de reserva (qualificação das partes + texto da reserva + assinatura). Depois da assinatura abre o Pix de R$ 1.000 (QR Code + copia e cola, botão Compartilhar) para Mario Hassan. O contrato completo não aparece para o corretor.
+- CRM da gestão (`/admin/propostas`): funil por etapa (Nova → Em análise → Aprovada → Contrato enviado → Venda fechada / Perdida), filtro por empreendimento, busca, alertas de proposta parada, confirmação do sinal Pix, histórico com anotações, WhatsApp do cliente/corretor e **espelho do contrato** (unidade + fluxo em cima, cláusulas, assinatura da reserva), com impressão/PDF só aqui.
 - Material de divulgação (`/membros/material`): pastas do Drive (etapas da obra, perspectivas, plantas, posts, portfólio/vídeos), destaques e atualizações da obra. As pastas são lidas ao vivo do Drive por `api/drive-folders.js` (cache de 5 min): toda pasta nova dentro de “Absoluto Residence SC” aparece sozinha. Descrições, capas, destaques e atualizações em `src/data/materials.ts`. Opcional: `GOOGLE_API_KEY` na Vercel para usar a API oficial do Drive.
 - Gestão (`admin`): corretores, comissões (lote semanal), dados da construtora para o contrato, backup JSON.
 
 Os dados ficam no `localStorage` do navegador (como na Lume). Para centralizar entre aparelhos é preciso um banco (ex.: Supabase ou Vercel KV).
 
 Login da gestão: o mesmo da Lume (`src/comercial/auth.ts`). Troque a senha antes de divulgar.
+
+## CRM online (propostas em qualquer aparelho)
+
+`api/crm.js` guarda as propostas num Redis (Upstash ou Vercel KV). Na Vercel:
+
+1. Storage → criar banco **Upstash Redis** (gratuito) e conectar ao projeto: cria `KV_REST_API_URL` e `KV_REST_API_TOKEN`.
+2. Settings → Environment Variables → `CRM_ADMIN_KEY` = senha que a gestão digita uma vez em `/admin/propostas`.
+3. Redeploy.
+
+Sem essas variáveis tudo continua funcionando no navegador e a tela mostra “Modo local”.
+
+Chave Pix do sinal: Gestão → Empresa (ou fixe em `DEFAULT_COMPANY`, `src/comercial/seed.ts`, para valer em todos os aparelhos).
 
 ## Rodar
 

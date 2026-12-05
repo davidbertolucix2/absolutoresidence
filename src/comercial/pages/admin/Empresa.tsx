@@ -10,7 +10,7 @@ export function AdminEmpresa() {
   const [importError, setImportError] = useState('');
 
   useEffect(() => {
-    document.title = 'Empresa — gestão Absoluto';
+    document.title = 'Empresa — gestão YES Construtora';
   }, []);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function AdminEmpresa() {
     <div>
       <p className="ov-kicker">Contrato</p>
       <h1 className="ov-serif mt-2 text-4xl">Empresa</h1>
-      <p className="mt-3 text-[color:var(--ov-muted)]">Estes dados entram no contrato. Tudo é local neste navegador — exporte o JSON com frequência.</p>
+      <p className="mt-3 text-[color:var(--ov-muted)]">Estes dados entram no contrato e no Pix da reserva. Ficam neste navegador: depois de publicar, fixe a chave Pix no código (src/comercial/seed.ts) para valer em todos os aparelhos.</p>
 
       <form className="ov-card mt-8 max-w-xl space-y-4 p-6" onSubmit={submit}>
         <label>
@@ -56,6 +56,28 @@ export function AdminEmpresa() {
           <span className={labelClass}>E-mail</span>
           <input className={fieldClass} value={form.email} onChange={(e) => setForm((c) => ({ ...c, email: e.target.value }))} />
         </label>
+        <div className="border-t border-[color:var(--ov-line)] pt-4">
+          <p className="ov-serif text-xl">Pix do sinal de reserva</p>
+          <p className="mt-1 text-xs text-[color:var(--ov-muted)]">QR Code com valor fixo que o corretor compartilha após a assinatura da reserva.</p>
+        </div>
+        <label>
+          <span className={labelClass}>Chave Pix (CPF, CNPJ, e-mail, celular ou aleatória)</span>
+          <input className={fieldClass} value={form.pixKey} onChange={(e) => setForm((c) => ({ ...c, pixKey: e.target.value }))} placeholder="Chave do Mario Hassan" />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_140px]">
+          <label>
+            <span className={labelClass}>Nome do recebedor</span>
+            <input className={fieldClass} value={form.pixName} onChange={(e) => setForm((c) => ({ ...c, pixName: e.target.value }))} />
+          </label>
+          <label>
+            <span className={labelClass}>Cidade</span>
+            <input className={fieldClass} value={form.pixCity} onChange={(e) => setForm((c) => ({ ...c, pixCity: e.target.value }))} />
+          </label>
+          <label>
+            <span className={labelClass}>Valor (R$)</span>
+            <input className={fieldClass} type="number" min={1} value={form.reservationAmount} onChange={(e) => setForm((c) => ({ ...c, reservationAmount: Number(e.target.value) || 1000 }))} />
+          </label>
+        </div>
         <button type="submit" className={primaryBtn}>
           Salvar empresa
         </button>

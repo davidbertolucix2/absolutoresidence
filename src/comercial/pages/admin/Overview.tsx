@@ -9,13 +9,13 @@ import { ADMIN_REP_ID } from '../../auth';
 export function AdminOverview() {
   const { data, reservedUnits } = useStore();
   const reps = data.reps.filter((rep) => rep.id !== ADMIN_REP_ID);
-  const signed = data.contracts.filter((item) => item.status === 'assinado');
+  const signed = data.contracts.filter((item) => item.stage !== 'vendida' && item.stage !== 'perdida');
   const due = data.contracts.filter((item) => item.commissionStatus === 'a_receber');
   const totalDue = due.reduce((acc, item) => acc + contractCommission(item), 0);
   const reserved = Object.keys(reservedUnits()).length;
 
   useEffect(() => {
-    document.title = 'Gestão comercial — Absoluto Residence';
+    document.title = 'Gestão comercial — YES Construtora';
   }, []);
 
   return (
@@ -23,21 +23,21 @@ export function AdminOverview() {
       <p className="ov-kicker">Gestão</p>
       <h1 className="ov-serif mt-2 text-4xl">Painel comercial</h1>
       <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
-        Corretores, propostas e comissões ({COMMISSION_LABEL}). Os dados vêm deste navegador; corretores enviam o backup de Conta para consolidar aqui.
+        Corretores, propostas e comissões ({COMMISSION_LABEL}). As propostas dos corretores chegam no CRM online (Propostas · CRM).
       </p>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Corretores" value={String(reps.length)} hint={`${reps.filter((r) => r.status === 'recusado').length} bloqueado(s)`} />
-        <Stat label="Propostas" value={String(data.contracts.length)} hint={`${signed.length} aguardando entrada`} />
+        <Stat label="Propostas" value={String(data.contracts.length)} hint={`${signed.length} em negociação`} />
         <Stat label="VGV assinado" value={formatBRL(closedVolume(data.contracts))} hint={`${reserved} de ${AVAILABLE_UNITS.length} unidades`} />
         <Stat label="Comissões a pagar" value={formatBRL(totalDue, 2)} hint={`${due.length} item(ns)`} />
       </div>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <article className="ov-card p-6">
-          <h2 className="ov-serif text-2xl">Propostas assinadas</h2>
+          <h2 className="ov-serif text-2xl">Propostas em negociação</h2>
           {signed.length === 0 ? (
-            <p className="mt-3 text-sm text-[color:var(--ov-muted)]">Nada aguardando confirmação de entrada.</p>
+            <p className="mt-3 text-sm text-[color:var(--ov-muted)]">Nenhuma proposta em andamento.</p>
           ) : (
             <ul className="mt-4 space-y-2 text-sm">
               {signed.slice(0, 6).map((item) => (
@@ -47,8 +47,8 @@ export function AdminOverview() {
               ))}
             </ul>
           )}
-          <Link to="/membros/propostas" className={`${primaryBtn} mt-5`}>
-            Abrir propostas
+          <Link to="/admin/propostas" className={`${primaryBtn} mt-5`}>
+            Abrir CRM
           </Link>
         </article>
         <article className="ov-card p-6">

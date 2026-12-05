@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, ShieldCheck, Trophy, Users } from 'lucide-react';
-import { Wordmark } from '../../chrome';
+import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 
 const NAV = [
@@ -28,14 +28,14 @@ function MembersLayout() {
   const followups = currentRep ? followupsOf(currentRep.id) : [];
 
   useEffect(() => {
-    document.title = 'Área do corretor — Absoluto Residence';
+    document.title = 'Área do corretor — YES Construtora';
   }, []);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="print:hidden hidden flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pb-6 pt-6 lg:flex lg:sticky lg:top-0 lg:h-dvh">
         <Link to="/" className="px-2">
-          <Wordmark />
+          <YesWordmark sub="Corretores" />
         </Link>
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{currentRep?.fullName}</p>
         {currentRep?.creci ? <p className="px-2 text-[10px] uppercase tracking-widest text-[color:var(--ov-gold)]">CRECI {currentRep.creci}</p> : null}
@@ -71,7 +71,7 @@ function MembersLayout() {
         <div className="print:hidden sticky top-0 z-30 border-b border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)]/95 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between px-4 pt-3">
             <Link to="/">
-              <Wordmark />
+              <YesWordmark sub="Corretores" />
             </Link>
             <button type="button" onClick={logout} className="text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)]">
               Sair

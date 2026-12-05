@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminLogin, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
-import { computeFlow, normalizeFlow, type FlowInput } from '../data/payment';
+import { computeFlow, migrateFlow, normalizeFlow, type FlowInput, type LegacyFlowInput } from '../data/payment';
 import { getUnit } from '../data/units';
+import { getDevelopment, type DevelopmentId } from '../data/developments';
+import { crmApi, publicRep, type CrmEntry, type RemoteStatus } from './crmApi';
 import type {
   Client,
   ClientStatus,
@@ -10,6 +12,8 @@ import type {
   CompanyInfo,
   ContractRecord,
   ContractStatus,
+  CrmStage,
+  ManualUnit,
   RepProfile,
   Session,
   StoreData,
@@ -54,9 +58,30 @@ function migrateClient(client: Client): Client {
   return { ...defaults, ...client, status: client.status ?? 'lead' };
 }
 
+function stageFromStatus(status: ContractStatus | undefined): CrmStage {
+  if (status === 'pago') return 'vendida';
+  if (status === 'assinado') return 'analise';
+  return 'nova';
+}
+
 function migrateContract(contract: ContractRecord): ContractRecord {
+  const signed = contract.signatureDataUrl ?? '';
   return {
     ...contract,
+    flow: migrateFlow(contract.flow as LegacyFlowInput, contract.unitPrice),
+    development: contract.development ?? 'absoluto',
+    manualUnit: contract.manualUnit ?? null,
+    stage: contract.stage ?? stageFromStatus(contract.status),
+    reservation: contract.reservation ?? {
+      signedAt: contract.signedAt ?? null,
+      signatureDataUrl: signed,
+      pix: 'pendente',
+      pixInformedAt: null,
+      pixConfirmedAt: null,
+    },
+    activity: contract.activity ?? [],
+    lostReason: contract.lostReason ?? '',
+    syncedAt: contract.syncedAt ?? null,
     status: contract.status ?? 'rascunho',
     commissionStatus: contract.commissionStatus ?? 'pendente',
     sentAt: contract.sentAt ?? null,
@@ -79,7 +104,7 @@ function loadStore(): StoreData {
       ...fallback,
       ...parsed,
       session: stored,
-      company: parsed.company ?? fallback.company,
+      company: { ...fallback.company, ...(parsed.company ?? {}) },
       accounts: parsed.accounts ?? [],
       reps: reps.some((rep) => rep.id === ADMIN_REP_ID) ? reps : [makeAdminRep(), ...reps],
       clients: (parsed.clients ?? []).map(migrateClient),
@@ -118,7 +143,14 @@ type StoreApi = {
   setClientStatus: (id: string, status: ClientStatus) => void;
   clientsOf: (repId: string) => Client[];
   followupsOf: (repId: string) => Client[];
-  createContract: (input: { clientId: string; unitId: string; flow: FlowInput }) => ContractRecord | null;
+  createContract: (input: { clientId: string; unitId: string; flow: FlowInput; development?: DevelopmentId; manualUnit?: ManualUnit | null }) => ContractRecord | null;
+  signReservation: (id: string, signatureDataUrl: string) => void;
+  informPix: (id: string) => void;
+  syncContract: (id: string, override?: ContractRecord) => Promise<boolean>;
+  mergeRemote: (entries: CrmEntry[]) => void;
+  applyRemoteStatuses: (map: Record<string, RemoteStatus>) => void;
+  updateCrm: (id: string, patch: Partial<ContractRecord>, note?: string) => Promise<boolean>;
+  removeCrm: (id: string) => Promise<boolean>;
   deleteContract: (id: string) => void;
   sendContract: (id: string) => void;
   signContract: (id: string, signatureDataUrl: string) => void;
@@ -154,6 +186,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo<StoreApi>(() => {
     const seeAll = (repId: string) => repId === ADMIN_REP_ID || isStaff;
+    const pushEntry = async (record: ContractRecord): Promise<boolean> => {
+      const client = data.clients.find((item) => item.id === record.clientId) ?? null;
+      const rep = data.reps.find((item) => item.id === record.repId) ?? currentRep;
+      const result = await crmApi.submit({ record, client, rep: rep ? publicRep(rep) : null });
+      if (result.ok) {
+        const syncedAt = result.data.entry.record.syncedAt ?? new Date().toISOString();
+        setData((prev) => {
+          const next = { ...prev, contracts: prev.contracts.map((item) => (item.id === record.id ? { ...item, syncedAt } : item)) };
+          persist(next);
+          return next;
+        });
+      }
+      return result.ok;
+    };
     const startSession = (session: Session) => {
       saveSession(session);
       setData((prev) => ({ ...prev, session }));
@@ -262,43 +308,151 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             (client.status === 'lead' || client.status === 'visita' || client.status === 'proposta') &&
             daysBetween(client.lastTouchAt) >= FOLLOWUP_DAYS,
         ),
-      createContract: ({ clientId, unitId, flow }) => {
+      createContract: ({ clientId, unitId, flow, development = 'absoluto', manualUnit = null }) => {
         if (!currentRep) return null;
         const client = data.clients.find((item) => item.id === clientId);
-        const unit = getUnit(unitId);
-        if (!client || !unit || unit.price == null) return null;
+        const dev = getDevelopment(development);
+        const unit = dev.hasTable ? getUnit(unitId) : undefined;
+        const price = dev.hasTable ? unit?.price ?? null : manualUnit?.price ?? null;
+        if (!client || price == null || price <= 0) return null;
         const normalized = normalizeFlow(flow);
-        const result = computeFlow(unit.price, normalized);
+        const result = computeFlow(price, normalized);
         const createdAt = new Date().toISOString();
-        const seq = data.contracts.length + 1;
+        const seq = data.contracts.filter((item) => (item.development ?? 'absoluto') === dev.id).length + 1;
         const record: ContractRecord = {
           id: uid('ctr'),
-          number: `ABS-${new Date().getFullYear()}-${String(seq).padStart(3, '0')}`,
+          number: `${dev.prefix}-${new Date().getFullYear()}-${String(seq).padStart(3, '0')}`,
           repId: currentRep.id,
           clientId,
-          unitId,
-          unitPrice: unit.price,
+          unitId: dev.hasTable ? unitId : manualUnit?.label || 'a definir',
+          unitPrice: price,
           flow: normalized,
           total: result.total,
           createdAt,
-          status: 'rascunho',
+          status: 'enviado',
           commissionStatus: 'pendente',
-          sentAt: null,
+          sentAt: createdAt,
           signedAt: null,
           paidAt: null,
           receivedAt: null,
           signatureDataUrl: '',
+          development: dev.id,
+          manualUnit: dev.hasTable ? null : manualUnit,
+          stage: 'nova',
+          reservation: { signedAt: null, signatureDataUrl: '', pix: 'pendente', pixInformedAt: null, pixConfirmedAt: null },
+          activity: [{ at: createdAt, by: currentRep.fullName, text: `Proposta enviada · ${dev.name} · unidade ${dev.hasTable ? unitId : manualUnit?.label}` }],
+          lostReason: '',
+          syncedAt: null,
         };
         commit((prev) => ({
           ...prev,
           contracts: [...prev.contracts, record],
           clients: prev.clients.map((item) =>
             item.id === clientId
-              ? { ...item, status: item.status === 'fechado' ? item.status : 'proposta', interestUnit: unitId, lastTouchAt: createdAt }
+              ? { ...item, status: item.status === 'fechado' ? item.status : 'proposta', interestUnit: record.unitId, lastTouchAt: createdAt }
               : item,
           ),
         }));
+        void pushEntry(record);
         return record;
+      },
+      signReservation: (id, signatureDataUrl) => {
+        const now = new Date().toISOString();
+        const current = data.contracts.find((item) => item.id === id);
+        if (!current) return;
+        const updated: ContractRecord = {
+          ...current,
+          status: 'assinado',
+          signedAt: now,
+          signatureDataUrl,
+          stage: current.stage === 'nova' ? 'analise' : current.stage,
+          reservation: { ...current.reservation, signedAt: now, signatureDataUrl },
+          activity: [...current.activity, { at: now, by: currentRep?.fullName ?? 'Corretor', text: 'Reserva assinada pelo cliente' }],
+        };
+        commit((prev) => ({
+          ...prev,
+          contracts: prev.contracts.map((item) => (item.id === id ? updated : item)),
+          clients: prev.clients.map((client) => (client.id === current.clientId ? { ...client, lastTouchAt: now } : client)),
+        }));
+        void pushEntry(updated);
+      },
+      informPix: (id) => {
+        const now = new Date().toISOString();
+        const current = data.contracts.find((item) => item.id === id);
+        if (!current || current.reservation.pix === 'confirmado') return;
+        const updated: ContractRecord = {
+          ...current,
+          reservation: { ...current.reservation, pix: 'informado', pixInformedAt: now },
+          activity: [...current.activity, { at: now, by: currentRep?.fullName ?? 'Corretor', text: 'Corretor informou o Pix do sinal (R$ 1.000)' }],
+        };
+        commit((prev) => ({ ...prev, contracts: prev.contracts.map((item) => (item.id === id ? updated : item)) }));
+        void pushEntry(updated);
+      },
+      syncContract: async (id, override) => {
+        const record = override ?? data.contracts.find((item) => item.id === id);
+        return record ? pushEntry(record) : false;
+      },
+      mergeRemote: (entries) =>
+        commit((prev) => {
+          const contracts = [...prev.contracts];
+          const clients = [...prev.clients];
+          const reps = [...prev.reps];
+          for (const entry of entries) {
+            const record = migrateContract(entry.record);
+            const at = contracts.findIndex((item) => item.id === record.id);
+            if (at >= 0) contracts[at] = record;
+            else contracts.push(record);
+            if (entry.client) {
+              const ci = clients.findIndex((item) => item.id === entry.client!.id);
+              const client = migrateClient(entry.client);
+              if (ci >= 0) clients[ci] = client;
+              else clients.push(client);
+            }
+            if (entry.rep && !reps.some((rep) => rep.id === entry.rep!.id)) {
+              reps.push({ ...blankRep(record.createdAt), ...entry.rep, commercialEmail: entry.rep.email });
+            }
+          }
+          return { ...prev, contracts, clients, reps };
+        }),
+      applyRemoteStatuses: (map) =>
+        commit((prev) => ({
+          ...prev,
+          contracts: prev.contracts.map((item) => {
+            const remote = map[item.id];
+            if (!remote) return item;
+            return {
+              ...item,
+              stage: remote.stage ?? item.stage,
+              status: remote.status ?? item.status,
+              lostReason: remote.lostReason ?? item.lostReason,
+              commissionStatus: remote.commissionStatus ?? item.commissionStatus,
+              reservation: { ...item.reservation, pix: remote.pix ?? item.reservation.pix },
+            };
+          }),
+        })),
+      updateCrm: async (id, patch, note) => {
+        const now = new Date().toISOString();
+        const activity = note ? { at: now, by: data.session?.name ?? 'Gestão', text: note } : undefined;
+        commit((prev) => ({
+          ...prev,
+          contracts: prev.contracts.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  ...patch,
+                  reservation: patch.reservation ? { ...item.reservation, ...patch.reservation } : item.reservation,
+                  activity: activity ? [...item.activity, activity] : item.activity,
+                }
+              : item,
+          ),
+        }));
+        const result = await crmApi.patch(id, patch, activity);
+        return result.ok;
+      },
+      removeCrm: async (id) => {
+        commit((prev) => ({ ...prev, contracts: prev.contracts.filter((item) => item.id !== id) }));
+        const result = await crmApi.remove(id);
+        return result.ok;
       },
       deleteContract: (id) =>
         commit((prev) => ({ ...prev, contracts: prev.contracts.filter((item) => item.id !== id || item.status !== 'rascunho') })),
@@ -318,7 +472,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return {
             ...prev,
             contracts: prev.contracts.map((item) =>
-              item.id === id ? { ...item, status: 'assinado' as ContractStatus, signedAt: now, signatureDataUrl } : item,
+              item.id === id
+                ? { ...item, status: 'assinado' as ContractStatus, signedAt: now, signatureDataUrl, reservation: { ...item.reservation, signedAt: now, signatureDataUrl } }
+                : item,
             ),
             clients: prev.clients.map((client) =>
               contract && client.id === contract.clientId ? { ...client, status: 'fechado', lastTouchAt: now } : client,
@@ -335,6 +491,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               ? {
                   ...item,
                   status: 'pago' as ContractStatus,
+                  stage: 'vendida' as CrmStage,
                   paidAt: now,
                   commissionStatus: item.commissionStatus === 'bloqueado' ? item.commissionStatus : ('a_receber' as CommissionStatus),
                 }
@@ -364,6 +521,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       reservedUnits: () => {
         const map: Record<string, ContractRecord> = {};
         for (const item of data.contracts) {
+          if ((item.development ?? 'absoluto') !== 'absoluto' || item.stage === 'perdida') continue;
           if (item.status === 'assinado' || item.status === 'pago') map[item.unitId] = item;
         }
         return map;

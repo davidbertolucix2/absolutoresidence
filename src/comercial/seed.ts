@@ -7,6 +7,10 @@ export const DEFAULT_COMPANY: CompanyInfo = {
   cnpj: '',
   address: 'Porto Belo/SC',
   email: '',
+  pixKey: '',
+  pixName: 'Mario Hassan',
+  pixCity: 'Porto Belo',
+  reservationAmount: 1000,
 };
 
 export const emptyAddress = {
