@@ -48,7 +48,13 @@ export function MembersProposals() {
   const [params, setParams] = useSearchParams();
   const clients = clientsOf(rep.id);
   const records = contractsOf(rep.id).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const reserved = reservedUnits();
+  const [remoteReserved, setRemoteReserved] = useState<Record<string, string>>({});
+  const localReserved = reservedUnits();
+  const reserved: Record<string, unknown> = { ...localReserved };
+  Object.keys(remoteReserved).forEach((key) => {
+    const [dev, unitKey] = key.split(':');
+    if (dev === 'absoluto') reserved[unitKey] = remoteReserved[key];
+  });
 
   const [devId, setDevId] = useState<DevelopmentId>((params.get('empreendimento') as DevelopmentId) || 'absoluto');
   const dev = getDevelopment(devId);
@@ -73,6 +79,13 @@ export function MembersProposals() {
   useEffect(() => {
     if (!clientId && clients[0]) setClientId(clients[0].id);
   }, [clients, clientId]);
+
+  // unidades reservadas por qualquer corretor (CRM central)
+  useEffect(() => {
+    crmApi.reserved().then((res) => {
+      if (res.ok) setRemoteReserved(res.data.units);
+    });
+  }, []);
 
   // etapa de cada proposta no CRM da construtora
   useEffect(() => {

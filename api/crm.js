@@ -7,6 +7,7 @@
 //
 //   POST   /api/crm                 corretor envia/atualiza a proposta (sem senha)
 //   GET    /api/crm?ids=a,b         corretor consulta a etapa das próprias propostas (sem senha)
+//   GET    /api/crm?reserved=1      unidades reservadas, para bloquear na escolha (sem senha)
 //   GET    /api/crm                 gestão lista tudo            (header x-admin-key)
 //   PATCH  /api/crm                 gestão muda etapa, Pix, notas (header x-admin-key)
 //   DELETE /api/crm?id=x            gestão remove                 (header x-admin-key)
@@ -82,6 +83,20 @@ export default async function handler(req, res) {
       const saved = { record, client: entry.client || null, rep: entry.rep || null };
       await redis(['HSET', HASH, id, JSON.stringify(saved)]);
       res.status(200).json({ ok: true, entry: saved });
+      return;
+    }
+
+    if (req.method === 'GET' && req.query.reserved) {
+      // unidades já reservadas (reserva assinada e proposta não perdida): somem para os outros corretores
+      const flat = (await redis(['HGETALL', HASH])) || [];
+      const units = {};
+      for (let i = 1; i < flat.length; i += 2) {
+        const entry = parse(flat[i]);
+        const r = entry && entry.record;
+        if (!r || r.stage === 'perdida' || !(r.reservation && r.reservation.signedAt)) continue;
+        units[`${r.development || 'absoluto'}:${r.unitId}`] = r.number;
+      }
+      res.status(200).json({ ok: true, units });
       return;
     }
 

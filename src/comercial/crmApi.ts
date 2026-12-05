@@ -52,6 +52,7 @@ export function publicRep(rep: RepProfile): CrmEntry['rep'] {
 export const crmApi = {
   submit: (entry: CrmEntry) => call<{ entry: CrmEntry }>('POST', '', { entry }),
   statuses: (ids: string[]) => call<{ statuses: Record<string, RemoteStatus> }>('GET', `?ids=${encodeURIComponent(ids.join(','))}`),
+  reserved: () => call<{ units: Record<string, string> }>('GET', '?reserved=1'),
   list: () => call<{ entries: CrmEntry[] }>('GET', '', undefined, true),
   patch: (id: string, patch: Partial<ContractRecord>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch, note }, true),
   remove: (id: string) => call<{ ok: true }>('DELETE', `?id=${encodeURIComponent(id)}`, undefined, true),
