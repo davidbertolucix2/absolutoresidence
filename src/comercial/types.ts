@@ -1,4 +1,5 @@
 import type { FlowInput } from '../data/payment';
+import type { DevelopmentId } from '../data/developments';
 
 export type RepStatus = 'pendente' | 'aprovado' | 'recusado';
 export type ClientStatus = 'lead' | 'visita' | 'proposta' | 'fechado' | 'perdido';
@@ -13,7 +14,29 @@ export type CompanyInfo = {
   cnpj: string;
   address: string;
   email: string;
+  // Pix do sinal de reserva (R$ 1.000 para Marcio Hasan, dono da Absoluto)
+  pixKey: string;
+  pixName: string;
+  pixCity: string;
+  reservationAmount: number;
 };
+
+/** Etapas do funil de propostas no CRM da gestão. */
+export type CrmStage = 'nova' | 'analise' | 'aprovada' | 'contrato' | 'vendida' | 'perdida';
+export type PixStatus = 'pendente' | 'informado' | 'confirmado';
+
+export type Reservation = {
+  signedAt: string | null;
+  signatureDataUrl: string;
+  pix: PixStatus;
+  pixInformedAt: string | null;
+  pixConfirmedAt: string | null;
+};
+
+export type Activity = { at: string; by: string; text: string };
+
+/** Unidade digitada à mão (empreendimento sem tabela cadastrada, ex.: Prime). */
+export type ManualUnit = { label: string; description: string; price: number };
 
 export type RepAddress = {
   zip: string;
@@ -94,6 +117,14 @@ export type ContractRecord = {
   paidAt: string | null;
   receivedAt: string | null;
   signatureDataUrl: string;
+  // CRM
+  development: DevelopmentId;
+  manualUnit: ManualUnit | null;
+  stage: CrmStage;
+  reservation: Reservation;
+  activity: Activity[];
+  lostReason: string;
+  syncedAt: string | null;
 };
 
 export type Session = {

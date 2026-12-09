@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
-import { Building2, ClipboardCheck, LayoutDashboard, LogOut, Wallet } from 'lucide-react';
-import { primaryBtn, secondaryBtn, Wordmark } from '../../chrome';
+import { Building2, ClipboardCheck, FileText, LayoutDashboard, LogOut, Wallet } from 'lucide-react';
+import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 
 const NAV = [
   { to: '/admin', label: 'Início', icon: LayoutDashboard, end: true },
+  { to: '/admin/propostas', label: 'Propostas · CRM', icon: FileText },
   { to: '/admin/cadastros', label: 'Corretores', icon: ClipboardCheck },
   { to: '/admin/comissoes', label: 'Comissões', icon: Wallet },
   { to: '/admin/empresa', label: 'Empresa', icon: Building2 },
@@ -16,7 +17,7 @@ export function AdminGate() {
   const reps = data.reps.filter((rep) => rep.id !== 'rep-admin');
 
   useEffect(() => {
-    document.title = 'Gestão comercial — Absoluto Residence';
+    document.title = 'Gestão comercial — YES Construtora';
   }, []);
 
   if (!session) return <Navigate to="/entrar" replace state={{ from: '/admin' }} />;
@@ -46,7 +47,7 @@ export function AdminGate() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="print:hidden flex flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <Link to="/" className="px-2">
-          <Wordmark />
+          <YesWordmark sub="Gestão" />
         </Link>
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{session.name}</p>
         <p className="px-2 text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-gold)]">Gestão</p>
