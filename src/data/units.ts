@@ -2,7 +2,7 @@
 // Unidades fora da tabela = vendidas.
 
 export type UnitKind = 'studio' | 'apto' | 'loft';
-export type UnitStatus = 'disponivel' | 'vendido';
+export type UnitStatus = 'disponivel' | 'reservado' | 'vendido';
 
 export type Unit = {
   id: string; // "601"
@@ -93,7 +93,46 @@ export const UNITS: Unit[] = FLOORS.flatMap((floor) =>
   }),
 );
 
-export const AVAILABLE_UNITS = UNITS.filter((unit) => unit.status === 'disponivel');
+/** Unidades à venda (disponíveis ou reservadas). Reservadas aparecem marcadas, sem preço clicável. */
+export const AVAILABLE_UNITS: Unit[] = UNITS.filter((unit) => unit.status !== 'vendido');
+
+/** Seed da tabela (estado da tabela de vendas 11/2026), usado pelo servidor quando ainda não há tabela salva. */
+export function seedTable(): Record<string, { status: UnitStatus; price: number | null }> {
+  return Object.fromEntries(UNITS.map((u) => [u.id, { status: u.status, price: u.price }]));
+}
+
+export type LiveTable = {
+  units: Record<string, { status: UnitStatus; price: number | null }>;
+  updatedAt: string | null;
+  cub: number | null;
+};
+
+let liveMeta: { updatedAt: string | null; cub: number | null; live: boolean } = { updatedAt: null, cub: null, live: false };
+
+/**
+ * Aplica a tabela publicada pela gestão (api/tables) sobre a tabela base: preço e situação de cada unidade.
+ * Muta os arrays exportados para que todas as telas usem os valores atuais sem precisar de refatoração.
+ */
+export function applyLiveTable(table: LiveTable) {
+  for (const unit of UNITS) {
+    const row = table.units[unit.id];
+    if (!row) continue;
+    unit.status = row.status;
+    unit.price = row.status === 'vendido' ? null : row.price ?? unit.price;
+    if (unit.status !== 'vendido' && unit.box === '—') unit.box = 'a definir';
+  }
+  AVAILABLE_UNITS.splice(0, AVAILABLE_UNITS.length, ...UNITS.filter((unit) => unit.status !== 'vendido' && unit.price != null));
+  liveMeta = { updatedAt: table.updatedAt, cub: table.cub, live: true };
+}
+
+export function tableMeta() {
+  return liveMeta;
+}
+
+/** Unidades marcadas como reservadas na tabela (pela gestão ou automaticamente pelo CRM). */
+export function tableReserved(): Record<string, true> {
+  return Object.fromEntries(UNITS.filter((u) => u.status === 'reservado').map((u) => [u.id, true as const]));
+}
 
 export function getUnit(id: string | null | undefined): Unit | undefined {
   if (!id) return undefined;

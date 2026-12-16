@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { applyLiveTable } from './data/units';
 import './styles.css';
 
 const pixel = (import.meta.env.VITE_META_PIXEL_ID as string | undefined)?.trim();
@@ -23,4 +24,20 @@ if (ga && !document.getElementById('absoluto-ga')) {
   document.head.appendChild(inline);
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+// Tabela de vendas ao vivo (preço e situação de cada unidade). Se o banco não responder em 1,5 s,
+// o site abre com a tabela de vendas embutida no código.
+async function loadLiveTable() {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1500);
+    const res = await fetch('/api/tables?dev=absoluto', { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const body = await res.json();
+    if (body && body.units) applyLiveTable({ units: body.units, updatedAt: body.updatedAt ?? null, cub: body.cub ?? null });
+  } catch {
+    /* usa a tabela embutida */
+  }
+}
+
+loadLiveTable().finally(() => createRoot(document.getElementById('root')!).render(<App />));

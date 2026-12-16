@@ -14,14 +14,19 @@ export type Development = {
   status: string;
   note: string;
   cover: string;
+  path: string; // página no site da YES
+  tagline: string;
+  customPage: boolean; // true = página própria (Absoluto); false = página padrão de empreendimento
 };
 
 export const BRAND = {
   name: 'YES Construtora',
   instagram: '@yesconstrutora',
   instagramUrl: 'https://www.instagram.com/yesconstrutora/',
-  // dono da Absoluto — recebe o sinal de reserva via Pix
-  reservationPayee: 'Marcio Hasan',
+  // o sinal de reserva cai na conta da YES Construtora (Bradesco, Pix celular)
+  reservationPayee: 'YES CONSTRUTORA LTDA',
+  whatsapp: '5551997798693',
+  phoneLabel: '(51) 99779-8693',
   reservationAmount: 1000,
 };
 
@@ -36,6 +41,9 @@ export const DEVELOPMENTS: Record<DevelopmentId, Development> = {
     status: 'Lançamento · tabela 11/2026',
     note: 'Unidades, boxes e valores da tabela de vendas 11/2026.',
     cover: '/img/fachada-frontal.jpg',
+    path: '/absoluto',
+    tagline: 'Residencial neoclássico com lazer de resort, studios, apartamentos de 2 dormitórios e lofts duplex.',
+    customPage: true,
   },
   prime: {
     id: 'prime',
@@ -46,7 +54,10 @@ export const DEVELOPMENTS: Record<DevelopmentId, Development> = {
     hasTable: false,
     status: 'Tabela em preparação',
     note: 'Tabela ainda não cadastrada: informe a unidade e o valor combinado. A gestão valida no CRM.',
-    cover: '/img/hall.jpg',
+    cover: '',
+    path: '/prime',
+    tagline: 'Novo empreendimento YES Construtora. Material de lançamento em preparação.',
+    customPage: false,
   },
 };
 
@@ -54,4 +65,9 @@ export const DEVELOPMENT_LIST = Object.values(DEVELOPMENTS);
 
 export function getDevelopment(id: string | null | undefined): Development {
   return DEVELOPMENTS[(id as DevelopmentId) in DEVELOPMENTS ? (id as DevelopmentId) : 'absoluto'];
+}
+
+/** Empreendimento pela URL (/prime, /novo-empreendimento…). Para lançar um novo, basta incluí-lo em DEVELOPMENTS. */
+export function developmentByPath(path: string): Development | undefined {
+  return DEVELOPMENT_LIST.find((d) => d.path === path);
 }

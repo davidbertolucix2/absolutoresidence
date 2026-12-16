@@ -121,7 +121,7 @@ export function UnitDrawer({ unit, reserved = false, onClose, proposeHref }: Pro
             ) : (
               <div className="ab-price is-sold">
                 <small>Status</small>
-                <strong>{reserved ? 'Reservada' : 'Vendida'}</strong>
+                <strong>{reserved || unit.status === 'reservado' ? 'Reservada' : 'Vendida'}</strong>
                 <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Escolha outra unidade do mesmo tipo em outro andar.</p>
               </div>
             )}
