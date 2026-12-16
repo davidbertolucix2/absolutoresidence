@@ -1,3 +1,5 @@
+import { BRAND } from './data/developments';
+import { WhatsFab, whatsHref } from './yes/YesSite';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
@@ -22,10 +24,10 @@ import {
 const proposeHref = (unit: Unit) => `/membros/propostas?unidade=${unit.id}`;
 
 const NAV = [
-  { to: '/projeto', label: 'O projeto' },
-  { to: '/lazer', label: 'Lazer' },
-  { to: '/unidades', label: 'Unidades e tabela' },
-  { to: '/localizacao', label: 'Localização' },
+  { to: '/absoluto/projeto', label: 'O projeto' },
+  { to: '/absoluto/lazer', label: 'Lazer' },
+  { to: '/absoluto/unidades', label: 'Unidades e tabela' },
+  { to: '/absoluto/localizacao', label: 'Localização' },
 ];
 
 /** Vídeos gerados (Kling). Deixe vazio para usar só a imagem. */
@@ -87,9 +89,9 @@ export function SiteLayout({ children, title }: { children: ReactNode; title: st
   return (
     <div className="ab-site">
       <motion.div className="ab-progress" style={{ scaleX: progress }} />
-      <header className={`ov-nav ${scrolled || pathname !== '/' ? 'is-scrolled' : ''}`}>
+      <header className={`ov-nav ${scrolled || pathname !== '/absoluto' ? 'is-scrolled' : ''}`}>
         <div className="ov-wrap flex h-[72px] items-center justify-between gap-4">
-          <Link to="/" aria-label="Absoluto Residence — início">
+          <Link to="/absoluto" aria-label="Absoluto Residence — início">
             <Wordmark />
           </Link>
           <nav className="hidden items-center gap-7 text-[13px] font-medium tracking-wide text-[color:var(--ov-cream)]/80 lg:flex">
@@ -100,6 +102,9 @@ export function SiteLayout({ children, title }: { children: ReactNode; title: st
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <Link to="/" className="hidden text-[13px] font-medium text-[color:var(--ov-cream)]/70 hover:text-[color:var(--ov-cream)] xl:inline">
+              YES Construtora
+            </Link>
             <Link to="/entrar" className="hidden text-[13px] font-medium text-[color:var(--ov-cream)]/70 hover:text-[color:var(--ov-cream)] sm:inline">
               Área do corretor
             </Link>
@@ -116,7 +121,7 @@ export function SiteLayout({ children, title }: { children: ReactNode; title: st
       {menu ? (
         <div className="ab-menu">
           <div className="ov-wrap flex h-[72px] items-center justify-between">
-            <Link to="/">
+            <Link to="/absoluto">
               <Wordmark />
             </Link>
             <button type="button" className="ab-icon-btn" onClick={() => setMenu(false)} aria-label="Fechar menu">
@@ -124,7 +129,7 @@ export function SiteLayout({ children, title }: { children: ReactNode; title: st
             </button>
           </div>
           <nav className="ov-wrap mt-6 flex flex-col">
-            {[{ to: '/', label: 'Início' }, ...NAV].map((item, i) => (
+            {[{ to: '/absoluto', label: 'Início' }, ...NAV, { to: '/', label: 'YES Construtora' }].map((item, i) => (
               <motion.div key={item.to} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i }}>
                 <Link to={item.to} className="ov-serif block border-b border-[color:var(--ov-line)] py-4 text-3xl">
                   {item.label}
@@ -145,6 +150,7 @@ export function SiteLayout({ children, title }: { children: ReactNode; title: st
         {children}
       </motion.main>
       <Footer />
+      <WhatsFab text="Olá! Tenho interesse no Absoluto Residence." />
     </div>
   );
 }
@@ -169,7 +175,7 @@ export function ProjetoPage() {
       <PageHero img="/img/fachada-frontal.jpg" kicker="O projeto" title="O clássico que permanece." text="Arquitetura neoclássica, três tipologias e lazer de resort a poucos minutos do mar." />
       <Concept />
       <Typologies />
-      <NextPage to="/lazer" label="Lazer de resort" img="/img/piscina.jpg" />
+      <NextPage to="/absoluto/lazer" label="Lazer de resort" img="/img/piscina.jpg" />
     </SiteLayout>
   );
 }
@@ -180,7 +186,7 @@ export function LazerPage() {
       <PageHero img="/img/piscina.jpg" kicker="Lazer de resort" title="Viver bem, sem sair de casa." text="Mais de 20 itens de lazer, da piscina com raia ao pizza wine bar." />
       <ZoomReveal src="/img/bangalos.jpg" kicker="Deck solarium" title="Bangalôs para desacelerar." text="Daybeds com cortinas de linho, prainha e bar molhado." />
       <Amenities />
-      <NextPage to="/unidades" label="Escolha sua unidade" img="/img/loft-interior.jpg" />
+      <NextPage to="/absoluto/unidades" label="Escolha sua unidade" img="/img/loft-interior.jpg" />
     </SiteLayout>
   );
 }
@@ -191,7 +197,7 @@ export function UnidadesPage() {
       <PageHero img="/img/loft-interior.jpg" kicker={`Tabela de ${TABLE_DATE}`} title="Escolha o andar. Toque na unidade." text="Planta, área, box, valor de tabela e simulação de pagamento de cada unidade disponível." compact />
       <Picker />
       <PriceTable />
-      <NextPage to="/localizacao" label="Localização" img="/img/localizacao-aerea.jpg" />
+      <NextPage to="/absoluto/localizacao" label="Localização" img="/img/localizacao-aerea.jpg" />
     </SiteLayout>
   );
 }
@@ -272,7 +278,7 @@ function HomeIntro() {
         </Reveal>
         <WordsReveal text="Colunas, frontões e cornijas que atravessam o tempo. Um edifício que não segue tendência: ele fica." />
         <Reveal>
-          <Link to="/projeto" className="ov-btn ov-btn-ghost mt-10">
+          <Link to="/absoluto/projeto" className="ov-btn ov-btn-ghost mt-10">
             Conhecer o projeto <ArrowRight size={16} />
           </Link>
         </Reveal>
@@ -282,10 +288,10 @@ function HomeIntro() {
 }
 
 const EXPLORE = [
-  { to: '/projeto', label: 'O projeto', text: 'Conceito, números e tipologias', img: '/img/fachada-frontal.jpg' },
-  { to: '/lazer', label: 'Lazer', text: 'Piscina, bangalôs, academia e mais', img: '/img/piscina.jpg' },
-  { to: '/unidades', label: 'Unidades e tabela', text: 'Escolha o andar e a unidade', img: '/img/loft-interior.jpg' },
-  { to: '/localizacao', label: 'Localização', text: 'Porto Belo, perto do mar', img: '/img/localizacao-aerea.jpg' },
+  { to: '/absoluto/projeto', label: 'O projeto', text: 'Conceito, números e tipologias', img: '/img/fachada-frontal.jpg' },
+  { to: '/absoluto/lazer', label: 'Lazer', text: 'Piscina, bangalôs, academia e mais', img: '/img/piscina.jpg' },
+  { to: '/absoluto/unidades', label: 'Unidades e tabela', text: 'Escolha o andar e a unidade', img: '/img/loft-interior.jpg' },
+  { to: '/absoluto/localizacao', label: 'Localização', text: 'Porto Belo, perto do mar', img: '/img/localizacao-aerea.jpg' },
 ];
 
 function Explore() {
@@ -381,7 +387,7 @@ function Hero() {
           Absoluto Residence. Arquitetura neoclássica, lazer de resort e studios, apartamentos e lofts a poucos minutos do mar. Em até 72× direto com a construtora.
         </motion.p>
         <motion.div className="mt-8 flex flex-wrap gap-3" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1, duration: 0.9 }}>
-          <Link to="/unidades" className="ov-btn ov-btn-gold">
+          <Link to="/absoluto/unidades" className="ov-btn ov-btn-gold">
             Escolher minha unidade
           </Link>
           <Link to="/membros/propostas" className="ov-btn ov-btn-ghost">
@@ -773,13 +779,16 @@ function Footer() {
           </p>
         </div>
         <div className="flex flex-col gap-2 text-sm md:items-end">
+          <a href={whatsHref('Olá! Tenho interesse no Absoluto Residence.')} target="_blank" rel="noreferrer" className="text-[color:var(--ov-gold-2)]">
+            Comercial YES · WhatsApp {BRAND.phoneLabel}
+          </a>
           <Link to="/entrar" className="text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
             Área do corretor
           </Link>
-          <Link to="/membros/propostas" className="text-[color:var(--ov-gold-2)]">
-            Fazer proposta
+          <Link to="/" className="text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
+            Um empreendimento YES Construtora
           </Link>
-          <span className="text-xs text-[color:var(--ov-muted)]">© {new Date().getFullYear()} Absoluto Residence</span>
+          <span className="text-xs text-[color:var(--ov-muted)]">© {new Date().getFullYear()} YES Construtora Ltda · CNPJ 12.231.327/0001-53</span>
         </div>
       </div>
     </footer>

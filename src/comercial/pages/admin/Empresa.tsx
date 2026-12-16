@@ -37,7 +37,7 @@ export function AdminEmpresa() {
     <div>
       <p className="ov-kicker">Contrato</p>
       <h1 className="ov-serif mt-2 text-4xl">Empresa</h1>
-      <p className="mt-3 text-[color:var(--ov-muted)]">Estes dados entram no contrato e no Pix da reserva. Ficam neste navegador: depois de publicar, fixe a chave Pix no código (src/comercial/seed.ts) para valer em todos os aparelhos.</p>
+      <p className="mt-3 text-[color:var(--ov-muted)]">Dados oficiais da YES Construtora (cartão CNPJ, modelo de contrato e conta Bradesco). Eles entram no contrato e no Pix de R$ 1.000 de cada reserva. Uma alteração aqui vale para este navegador; para mudar para todos, peça a atualização do cadastro padrão.</p>
 
       <form className="ov-card mt-8 max-w-xl space-y-4 p-6" onSubmit={submit}>
         <label>
@@ -56,13 +56,25 @@ export function AdminEmpresa() {
           <span className={labelClass}>E-mail</span>
           <input className={fieldClass} value={form.email} onChange={(e) => setForm((c) => ({ ...c, email: e.target.value }))} />
         </label>
+        <label>
+          <span className={labelClass}>Representante legal (qualificação no contrato)</span>
+          <textarea className={`${fieldClass} min-h-24`} value={form.representative} onChange={(e) => setForm((c) => ({ ...c, representative: e.target.value }))} />
+        </label>
+        <label>
+          <span className={labelClass}>Dados bancários citados no contrato</span>
+          <textarea className={`${fieldClass} min-h-20`} value={form.bank} onChange={(e) => setForm((c) => ({ ...c, bank: e.target.value }))} />
+        </label>
+        <label>
+          <span className={labelClass}>WhatsApp comercial</span>
+          <input className={fieldClass} value={form.commercialPhone} onChange={(e) => setForm((c) => ({ ...c, commercialPhone: e.target.value }))} />
+        </label>
         <div className="border-t border-[color:var(--ov-line)] pt-4">
           <p className="ov-serif text-xl">Pix do sinal de reserva</p>
           <p className="mt-1 text-xs text-[color:var(--ov-muted)]">QR Code com valor fixo que o corretor compartilha após a assinatura da reserva.</p>
         </div>
         <label>
           <span className={labelClass}>Chave Pix (CPF, CNPJ, e-mail, celular ou aleatória)</span>
-          <input className={fieldClass} value={form.pixKey} onChange={(e) => setForm((c) => ({ ...c, pixKey: e.target.value }))} placeholder="Chave do Marcio Hasan" />
+          <input className={fieldClass} value={form.pixKey} onChange={(e) => setForm((c) => ({ ...c, pixKey: e.target.value }))} placeholder="+5551997798693" />
         </label>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_140px]">
           <label>

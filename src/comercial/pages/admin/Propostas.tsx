@@ -5,6 +5,7 @@ import { daysBetween, formatDate, whatsappHref } from '../../format';
 import { contractCommission } from '../../commission';
 import { useStore } from '../../store';
 import { crmApi, getAdminKey, setAdminKey } from '../../crmApi';
+import { SignPanel } from '../../SignPanel';
 import { CRM_STAGES, PIX_LABEL, STAGE_LABEL, STAGE_TONE, STALE_DAYS } from '../../crm';
 import type { ContractRecord, CrmStage } from '../../types';
 import { formatBRL, unitPlan } from '../../../data/units';
@@ -343,6 +344,8 @@ export function AdminPropostas() {
             </div>
           </section>
 
+          <SignPanel key={open.id} doc={doc} onEntry={(entry) => mergeRef.current([entry])} />
+
           {/* espelho do contrato: unidade e fluxo em cima, cláusulas, assinaturas */}
           <article className="rounded-3xl bg-[#f7f3ec] p-6 text-[#14110c] shadow-2xl print:rounded-none print:p-0 print:shadow-none sm:p-12">
             <div className="flex items-start justify-between gap-4">
@@ -428,11 +431,25 @@ export function AdminPropostas() {
               <div>
                 <div className="h-20" />
                 <p className="border-t border-black/30 pt-2">{data.company.legalName}</p>
-                <p className="text-xs opacity-60">Promitente vendedora</p>
+                <p className="text-xs opacity-60">Promitente vendedora · CNPJ {data.company.cnpj}</p>
+              </div>
+              <div>
+                <div className="h-14" />
+                <p className="border-t border-black/30 pt-2">{openRep?.fullName}</p>
+                <p className="text-xs opacity-60">Corretor(a){openRep?.creci ? ` · CRECI ${openRep.creci}` : ''}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-6">
+                {[1, 2].map((n) => (
+                  <div key={n}>
+                    <div className="h-14" />
+                    <p className="border-t border-black/30 pt-2">Testemunha {n}</p>
+                    <p className="text-xs opacity-60">CPF ______________</p>
+                  </div>
+                ))}
               </div>
             </div>
             <p className="mt-8 text-[11px] leading-relaxed opacity-55">
-              Espelho gerado automaticamente a partir da proposta do corretor. Valores, prazos e condições sujeitos à aprovação da construtora e à análise jurídica antes da assinatura definitiva.
+              Gerado automaticamente a partir do modelo de contrato da YES Construtora e da proposta do corretor. Conferir os dados antes de enviar para assinatura.
             </p>
           </article>
         </div>
@@ -463,7 +480,7 @@ function Card({ record, clientName, repName, onOpen, active }: { record: Contrac
       </p>
       <p className="text-[color:var(--ov-gold-2)]">{formatBRL(record.total)}</p>
       <p className="mt-1 text-[11px] text-[color:var(--ov-muted)]">
-        {repName ?? 'Corretor'} · {record.reservation.pix === 'confirmado' ? 'sinal ✓' : record.reservation.pix === 'informado' ? 'sinal a conferir' : record.reservation.signedAt ? 'aguardando sinal' : 'sem reserva'}
+        {repName ?? 'Corretor'}{record.signature ? ` · contrato ${record.signature.status}` : ''} · {record.reservation.pix === 'confirmado' ? 'sinal ✓' : record.reservation.pix === 'informado' ? 'sinal a conferir' : record.reservation.signedAt ? 'aguardando sinal' : 'sem reserva'}
       </p>
     </button>
   );

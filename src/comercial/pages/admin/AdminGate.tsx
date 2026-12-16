@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
-import { Building2, ClipboardCheck, FileText, LayoutDashboard, LogOut, Wallet } from 'lucide-react';
+import { Building2, ClipboardCheck, FileText, LayoutDashboard, LogOut, Sheet, Wallet } from 'lucide-react';
 import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 
 const NAV = [
-  { to: '/admin', label: 'Início', icon: LayoutDashboard, end: true },
+  { to: '/admin', label: 'Painel', icon: LayoutDashboard, end: true },
   { to: '/admin/propostas', label: 'Propostas · CRM', icon: FileText },
+  { to: '/admin/tabela', label: 'Tabela de vendas', icon: Sheet },
   { to: '/admin/cadastros', label: 'Corretores', icon: ClipboardCheck },
   { to: '/admin/comissoes', label: 'Comissões', icon: Wallet },
   { to: '/admin/empresa', label: 'Empresa', icon: Building2 },

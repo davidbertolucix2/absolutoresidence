@@ -23,9 +23,9 @@ export function setAdminKey(key: string) {
   }
 }
 
-async function call<T>(method: string, query = '', body?: unknown, admin = false): Promise<{ ok: true; data: T } | { ok: false; error: string; code: number }> {
+async function call<T>(method: string, query = '', body?: unknown, admin = false, url?: string): Promise<{ ok: true; data: T } | { ok: false; error: string; code: number }> {
   try {
-    const response = await fetch(`${ENDPOINT}${query}`, {
+    const response = await fetch(url ?? `${ENDPOINT}${query}`, {
       method,
       headers: { 'Content-Type': 'application/json', ...(admin ? { 'x-admin-key': getAdminKey() } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -52,6 +52,13 @@ export function publicRep(rep: RepProfile): CrmEntry['rep'] {
 export const crmApi = {
   submit: (entry: CrmEntry) => call<{ entry: CrmEntry }>('POST', '', { entry }),
   statuses: (ids: string[]) => call<{ statuses: Record<string, RemoteStatus> }>('GET', `?ids=${encodeURIComponent(ids.join(','))}`),
+  signProviders: () => call<{ providers: { d4sign: boolean; docusign: boolean }; crm: boolean }>('GET', '', undefined, true, '/api/sign?action=providers'),
+  signSend: (body: unknown) => call<{ entry: CrmEntry }>('POST', '', body, true, '/api/sign'),
+  signStatus: (id: string) => call<{ status: string; entry: CrmEntry }>('GET', '', undefined, true, `/api/sign?action=status&id=${encodeURIComponent(id)}`),
+  signDownloadUrl: (id: string) => `/api/sign?action=download&id=${encodeURIComponent(id)}&key=${encodeURIComponent(getAdminKey())}`,
+  table: (dev: string) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>('GET', '', undefined, false, `/api/tables?dev=${dev}`),
+  tableLog: (dev: string) => call<{ log: { at: string; by: string; text: string }[]; config: { autoEnabled: boolean; autoPct: number; cub: number | null; cubDate: string | null; lastRun: string | null } }>('GET', '', undefined, true, `/api/tables?dev=${dev}&log=1`),
+  tablePost: (body: unknown) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string; log?: { text: string } }>('POST', '', body, true, '/api/tables'),
   reserved: () => call<{ units: Record<string, string> }>('GET', '?reserved=1'),
   list: () => call<{ entries: CrmEntry[] }>('GET', '', undefined, true),
   patch: (id: string, patch: Partial<ContractRecord>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch, note }, true),

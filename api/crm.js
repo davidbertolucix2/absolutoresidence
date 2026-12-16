@@ -12,48 +12,30 @@
 //   PATCH  /api/crm                 gestão muda etapa, Pix, notas (header x-admin-key)
 //   DELETE /api/crm?id=x            gestão remove                 (header x-admin-key)
 
-const HASH = 'yes:crm:proposals';
-const MAX_BODY = 600_000; // assinatura em PNG cabe com folga
+import { CRM_HASH as HASH, ADMIN_KEY, hasRedis, isAdmin, nowIso, parse, readBody, redis } from './_lib/redis.js';
+import { setUnitStatus } from './_lib/tables.js';
 
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const ADMIN_KEY = process.env.CRM_ADMIN_KEY;
+const MAX_BODY = 600_000; // assinatura em PNG cabe com folga
 
 // Campos que só a gestão altera: o envio do corretor nunca sobrescreve.
 const ADMIN_FIELDS = ['stage', 'lostReason', 'status', 'paidAt', 'commissionStatus', 'receivedAt'];
 
-async function redis(command) {
-  const response = await fetch(URL_, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(command),
-  });
-  if (!response.ok) throw new Error(`Redis ${response.status}`);
-  const body = await response.json();
-  if (body.error) throw new Error(body.error);
-  return body.result;
-}
-
-const parse = (raw) => {
+/** Reflete a etapa da proposta na tabela de vendas (mecânico, sem IA). Erros aqui não derrubam o CRM. */
+async function syncTable(record, stage) {
   try {
-    return raw ? JSON.parse(raw) : null;
+    const dev = record.development || 'absoluto';
+    if (stage === 'vendida') await setUnitStatus(dev, record.unitId, 'vendido', { onlyFrom: ['disponivel', 'reservado'], reason: `venda ${record.number}` });
+    else if (stage === 'perdida') await setUnitStatus(dev, record.unitId, 'disponivel', { onlyFrom: ['reservado'], reason: `proposta ${record.number} perdida` });
+    else if (record.reservation && record.reservation.signedAt)
+      await setUnitStatus(dev, record.unitId, 'reservado', { onlyFrom: ['disponivel'], reason: `reserva ${record.number}` });
   } catch {
-    return null;
+    /* tabela ainda não configurada */
   }
-};
-
-function readBody(req) {
-  if (req.body && typeof req.body === 'object') return req.body;
-  if (typeof req.body === 'string') return parse(req.body) || {};
-  return {};
 }
-
-const isAdmin = (req) => Boolean(ADMIN_KEY) && req.headers['x-admin-key'] === ADMIN_KEY;
-const nowIso = () => new Date().toISOString();
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!URL_ || !TOKEN) {
+  if (!hasRedis()) {
     res.status(501).json({ error: 'CRM sem banco: configure KV_REST_API_URL e KV_REST_API_TOKEN na Vercel.' });
     return;
   }
@@ -82,6 +64,7 @@ export default async function handler(req, res) {
       record.syncedAt = nowIso();
       const saved = { record, client: entry.client || null, rep: entry.rep || null };
       await redis(['HSET', HASH, id, JSON.stringify(saved)]);
+      await syncTable(record, record.stage);
       res.status(200).json({ ok: true, entry: saved });
       return;
     }
@@ -151,6 +134,7 @@ export default async function handler(req, res) {
       record.syncedAt = nowIso();
       const saved = { ...current, record };
       await redis(['HSET', HASH, id, JSON.stringify(saved)]);
+      if (patch && patch.stage && patch.stage !== current.record.stage) await syncTable(record, patch.stage);
       res.status(200).json({ ok: true, entry: saved });
       return;
     }
@@ -160,7 +144,9 @@ export default async function handler(req, res) {
         res.status(401).json({ error: 'Senha do CRM incorreta.' });
         return;
       }
+      const removed = parse(await redis(['HGET', HASH, String(req.query.id || '')]));
       await redis(['HDEL', HASH, String(req.query.id || '')]);
+      if (removed) await syncTable(removed.record, 'perdida');
       res.status(200).json({ ok: true });
       return;
     }

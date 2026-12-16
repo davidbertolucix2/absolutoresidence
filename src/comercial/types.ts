@@ -14,11 +14,26 @@ export type CompanyInfo = {
   cnpj: string;
   address: string;
   email: string;
-  // Pix do sinal de reserva (R$ 1.000 para Marcio Hasan, dono da Absoluto)
+  // representante legal que assina pela construtora
+  representative: string;
+  // conta para TED/boletos citada no contrato
+  bank: string;
+  commercialPhone: string;
+  // Pix do sinal de reserva (R$ 1.000 por reserva, conta da YES Construtora no Bradesco)
   pixKey: string;
   pixName: string;
   pixCity: string;
   reservationAmount: number;
+};
+
+export type SignatureStatus = 'enviado' | 'assinado' | 'recusado' | 'cancelado';
+export type ContractSignature = {
+  provider: 'd4sign' | 'docusign';
+  docId: string;
+  status: SignatureStatus;
+  sentAt: string | null;
+  signedAt: string | null;
+  signers: { name: string; email: string; role: string }[];
 };
 
 /** Etapas do funil de propostas no CRM da gestão. */
@@ -125,6 +140,7 @@ export type ContractRecord = {
   activity: Activity[];
   lostReason: string;
   syncedAt: string | null;
+  signature?: ContractSignature | null;
 };
 
 export type Session = {

@@ -34,6 +34,25 @@ Os dados ficam no `localStorage` do navegador (como na Lume). Para centralizar e
 
 Login da gestão: o mesmo da Lume (`src/comercial/auth.ts`). Troque a senha antes de divulgar.
 
+## Site YES Construtora
+
+- `/` site institucional da YES; `/absoluto` (+ `/absoluto/projeto`, `/lazer`, `/unidades`, `/localizacao`) landing do Absoluto; `/prime` e os próximos lançamentos usam a página padrão.
+- Novo empreendimento: incluir em `src/data/developments.ts` (aparece no site, no seletor de proposta e no CRM).
+- WhatsApp comercial: +55 51 99779-8693 (botão flutuante em todas as páginas públicas).
+
+## Tabela de vendas ao vivo e automação (sem IA)
+
+`api/tables.js` guarda preço e situação de cada unidade no Redis. `/admin/tabela`: edição por unidade, reajuste %, correção pelo CUB/SC, importação de CSV e histórico.
+A situação muda sozinha pelo CRM (reserva assinada → reservado; venda fechada → vendido; perdida/excluída → disponível).
+Valorização automática: `api/cron.js` (Vercel Cron, dia 1º às 06h de Brasília) aplica o % configurado. Opcional: `CRON_SECRET`.
+
+## Assinatura eletrônica (D4Sign e DocuSign)
+
+`api/sign.js` gera o PDF do contrato (modelo YES), envia e acompanha; `api/sign-webhook.js` recebe o retorno e marca o contrato como assinado no CRM.
+- D4Sign: `D4SIGN_TOKEN_API`, `D4SIGN_CRYPT_KEY`, `D4SIGN_SAFE_UUID` (opcional `D4SIGN_ENV=sandbox`).
+- DocuSign: `DOCUSIGN_INTEGRATION_KEY`, `DOCUSIGN_USER_ID`, `DOCUSIGN_ACCOUNT_ID`, `DOCUSIGN_PRIVATE_KEY` (opcional `DOCUSIGN_ENV=demo`); dar consentimento ao app uma vez.
+- Opcional: `SIGN_WEBHOOK_SECRET`.
+
 ## CRM online (propostas em qualquer aparelho)
 
 `api/crm.js` guarda as propostas num Redis (Upstash ou Vercel KV). Na Vercel:

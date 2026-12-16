@@ -9,6 +9,7 @@ import { AdminCadastros } from './comercial/pages/admin/Cadastros';
 import { AdminComissoes } from './comercial/pages/admin/Comissoes';
 import { AdminEmpresa } from './comercial/pages/admin/Empresa';
 import { AdminPropostas } from './comercial/pages/admin/Propostas';
+import { AdminTabela } from './comercial/pages/admin/Tabela';
 import { MembersGate } from './comercial/pages/members/MembersGate';
 import { MembersDashboard } from './comercial/pages/members/Dashboard';
 import { MembersClients } from './comercial/pages/members/Clients';
@@ -18,6 +19,8 @@ import { MembersRanking } from './comercial/pages/members/Ranking';
 import { MembersAccount } from './comercial/pages/members/Account';
 import { MembersMaterials } from './comercial/pages/members/Materials';
 import { HomePage, LazerPage, LocalizacaoPage, ProjetoPage, UnidadesPage } from './Landing';
+import { DevelopmentPage, YesHome } from './yes/YesSite';
+import { DEVELOPMENT_LIST } from './data/developments';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -39,16 +42,25 @@ export default function App() {
         <StoreProvider>
           <ScrollManager />
           <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/projeto" element={<ProjetoPage />} />
-            <Route path="/lazer" element={<LazerPage />} />
-            <Route path="/unidades" element={<UnidadesPage />} />
-            <Route path="/localizacao" element={<LocalizacaoPage />} />
+            <Route path="/" element={<YesHome />} />
+            <Route path="/absoluto" element={<HomePage />} />
+            <Route path="/absoluto/projeto" element={<ProjetoPage />} />
+            <Route path="/absoluto/lazer" element={<LazerPage />} />
+            <Route path="/absoluto/unidades" element={<UnidadesPage />} />
+            <Route path="/absoluto/localizacao" element={<LocalizacaoPage />} />
+            {/* endereços antigos do site do Absoluto */}
+            {['projeto', 'lazer', 'unidades', 'localizacao'].map((p) => (
+              <Route key={p} path={`/${p}`} element={<Navigate to={`/absoluto/${p}`} replace />} />
+            ))}
+            {DEVELOPMENT_LIST.filter((d) => !d.customPage).map((d) => (
+              <Route key={d.id} path={d.path} element={<DevelopmentPage dev={d} />} />
+            ))}
             <Route path="/entrar" element={<LoginPage />} />
             <Route path="/proposta" element={<Navigate to="/membros/propostas" replace />} />
             <Route path="/admin" element={<AdminGate />}>
               <Route index element={<AdminOverview />} />
               <Route path="propostas" element={<AdminPropostas />} />
+              <Route path="tabela" element={<AdminTabela />} />
               <Route path="cadastros" element={<AdminCadastros />} />
               <Route path="comissoes" element={<AdminComissoes />} />
               <Route path="empresa" element={<AdminEmpresa />} />

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminLogin, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
 import { computeFlow, migrateFlow, normalizeFlow, type FlowInput, type LegacyFlowInput } from '../data/payment';
-import { getUnit } from '../data/units';
+import { getUnit, tableReserved } from '../data/units';
 import { getDevelopment, type DevelopmentId } from '../data/developments';
 import { crmApi, publicRep, type CrmEntry, type RemoteStatus } from './crmApi';
 import type {
@@ -104,7 +104,10 @@ function loadStore(): StoreData {
       ...fallback,
       ...parsed,
       session: stored,
-      company: { ...fallback.company, ...(parsed.company ?? {}) },
+      // campo vazio salvo no navegador não apaga o dado oficial da construtora
+      company: Object.fromEntries(
+        Object.entries({ ...fallback.company, ...(parsed.company ?? {}) }).map(([k, v]) => [k, v === '' || v == null ? fallback.company[k as keyof CompanyInfo] : v]),
+      ) as CompanyInfo,
       accounts: parsed.accounts ?? [],
       reps: reps.some((rep) => rep.id === ADMIN_REP_ID) ? reps : [makeAdminRep(), ...reps],
       clients: (parsed.clients ?? []).map(migrateClient),
@@ -520,6 +523,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       contractsOf: (repId) => data.contracts.filter((item) => seeAll(repId) || item.repId === repId),
       reservedUnits: () => {
         const map: Record<string, ContractRecord> = {};
+        // reservas marcadas na tabela de vendas (gestão ou automação do CRM)
+        for (const id of Object.keys(tableReserved())) map[id] = { id: `tabela-${id}`, number: 'Tabela', unitId: id } as ContractRecord;
         for (const item of data.contracts) {
           if ((item.development ?? 'absoluto') !== 'absoluto' || item.stage === 'perdida') continue;
           if (item.status === 'assinado' || item.status === 'pago') map[item.unitId] = item;

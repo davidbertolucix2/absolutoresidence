@@ -51,6 +51,7 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
   const [unit, setUnit] = useState<Unit | null>(null);
   const lit = hover ?? floor;
   const isFree = (u: Unit) => u.status === 'disponivel' && !reserved[u.id];
+  const isRes = (u: Unit) => Boolean(reserved[u.id]) || u.status === 'reservado';
   const units = useMemo(() => (floor ? unitsOnFloor(floor) : []), [floor]);
   const freeCount = (f: number) => unitsOnFloor(f).filter(isFree).length;
 
@@ -172,7 +173,7 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
                       >
                         <span>
                           {u.id}
-                          <small>{free ? formatBRL(u.price ?? 0) : reserved[u.id] ? 'Reservada' : 'Vendida'}</small>
+                          <small>{free ? formatBRL(u.price ?? 0) : isRes(u) ? 'Reservada' : 'Vendida'}</small>
                         </span>
                       </button>
                     );
@@ -193,7 +194,7 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
                         <span className="ab-unit-kind">
                           {KIND_SHORT[u.kind]} · {formatArea(u.area)}
                         </span>
-                        <span className="ab-unit-price">{free ? formatBRL(u.price ?? 0) : reserved[u.id] ? 'Reservada' : 'Vendida'}</span>
+                        <span className="ab-unit-price">{free ? formatBRL(u.price ?? 0) : isRes(u) ? 'Reservada' : 'Vendida'}</span>
                       </button>
                     );
                   })}
