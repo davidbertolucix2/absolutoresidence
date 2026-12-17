@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
       {
         name: 'html-tokens',
         transformIndexHtml(html) {
-          return html.replaceAll('{{OG_IMAGE}}', `${siteUrl}/img/og.jpg`).replaceAll('{{SITE_URL}}', siteUrl);
+          return html.replaceAll('{{OG_IMAGE}}', `${siteUrl}/img/marca/yes-og.jpg`).replaceAll('{{SITE_URL}}', siteUrl);
         },
       },
     ],
