@@ -1,5 +1,5 @@
 // Emulação, sobre o Vercel Blob privado, dos comandos Redis que o sistema usa:
-// GET/SET (texto), HGET/HSET/HDEL/HGETALL/HMGET (hash) e LPUSH/LTRIM/LRANGE (lista).
+// GET/SET/INCR (texto), HGET/HSET/HDEL/HGETALL/HMGET (hash) e LPUSH/LTRIM/LRANGE (lista).
 // Cada chave é um arquivo JSON em kv/<chave>.json. Gravações usam ETag (ifMatch) e repetem
 // em caso de conflito, para dois acessos simultâneos não apagarem um ao outro.
 
@@ -107,6 +107,11 @@ export async function blobCommand([cmd, key, ...args]) {
           removed += 1;
         }
         return { value: hash, result: removed, changed: removed > 0 };
+      });
+    case 'INCR':
+      return update(key, (current) => {
+        const next = (Number(current) || 0) + 1;
+        return { value: String(next), result: next, changed: true };
       });
     case 'LPUSH':
       return update(key, (current) => {

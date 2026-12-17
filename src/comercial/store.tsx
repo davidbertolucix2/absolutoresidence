@@ -204,8 +204,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const result = await crmApi.submit({ record, client, rep: rep ? publicRep(rep) : null });
       if (result.ok) {
         const syncedAt = result.data.entry.record.syncedAt ?? new Date().toISOString();
+        const number = result.data.entry.record.number || record.number; // número oficial dado pelo CRM
         setData((prev) => {
-          const next = { ...prev, contracts: prev.contracts.map((item) => (item.id === record.id ? { ...item, syncedAt } : item)) };
+          const next = { ...prev, contracts: prev.contracts.map((item) => (item.id === record.id ? { ...item, syncedAt, number } : item)) };
           persist(next);
           return next;
         });
