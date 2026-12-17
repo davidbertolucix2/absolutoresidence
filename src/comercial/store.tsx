@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { setAuthToken, type AuthUser } from './googleAuth';
+import type { SignatureMeta } from './SignatureField';
 import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminLogin, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
 import { computeFlow, migrateFlow, normalizeFlow, type FlowInput, type LegacyFlowInput } from '../data/payment';
@@ -150,7 +151,7 @@ type StoreApi = {
   clientsOf: (repId: string) => Client[];
   followupsOf: (repId: string) => Client[];
   createContract: (input: { clientId: string; unitId: string; flow: FlowInput; development?: DevelopmentId; manualUnit?: ManualUnit | null }) => ContractRecord | null;
-  signReservation: (id: string, signatureDataUrl: string) => void;
+  signReservation: (id: string, signatureDataUrl: string, meta?: SignatureMeta) => void;
   informPix: (id: string) => void;
   syncContract: (id: string, override?: ContractRecord) => Promise<boolean>;
   mergeRemote: (entries: CrmEntry[]) => void;
@@ -389,7 +390,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         void pushEntry(record);
         return record;
       },
-      signReservation: (id, signatureDataUrl) => {
+      signReservation: (id, signatureDataUrl, meta) => {
         const now = new Date().toISOString();
         const current = data.contracts.find((item) => item.id === id);
         if (!current) return;
@@ -399,13 +400,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           signedAt: now,
           signatureDataUrl,
           stage: current.stage === 'nova' ? 'analise' : current.stage,
-          reservation: { ...current.reservation, signedAt: now, signatureDataUrl },
-          activity: [...current.activity, { at: now, by: currentRep?.fullName ?? 'Corretor', text: 'Reserva assinada pelo cliente' }],
+          reservation: { ...current.reservation, signedAt: now, signatureDataUrl, ...(meta ?? {}) },
+          activity: [
+            ...current.activity,
+            {
+              at: now,
+              by: currentRep?.fullName ?? 'Corretor',
+              text: meta ? `Reserva assinada eletronicamente por ${meta.signerName} (CPF ${meta.signerCpf})` : 'Reserva assinada pelo cliente',
+            },
+          ],
         };
         commit((prev) => ({
           ...prev,
           contracts: prev.contracts.map((item) => (item.id === id ? updated : item)),
-          clients: prev.clients.map((client) => (client.id === current.clientId ? { ...client, lastTouchAt: now } : client)),
+          // CPF digitado na assinatura completa o cadastro do cliente, se faltava
+          clients: prev.clients.map((client) =>
+            client.id === current.clientId
+              ? { ...client, lastTouchAt: now, cpf: client.cpf || meta?.signerCpf || client.cpf, name: client.name || meta?.signerName || client.name }
+              : client,
+          ),
         }));
         void pushEntry(updated);
       },

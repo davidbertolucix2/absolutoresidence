@@ -43,6 +43,11 @@ export type PixStatus = 'pendente' | 'informado' | 'confirmado';
 export type Reservation = {
   signedAt: string | null;
   signatureDataUrl: string;
+  /** quem assinou (digitado pelo cliente na hora) e como: estilo de letra ou desenho */
+  signerName?: string;
+  signerCpf?: string;
+  signatureMethod?: 'estilo' | 'desenho';
+  signatureFont?: string;
   pix: PixStatus;
   pixInformedAt: string | null;
   pixConfirmedAt: string | null;

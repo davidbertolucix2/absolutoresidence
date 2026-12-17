@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn, YesWordmark } from '../../chrome';
-import { SignaturePad } from '../../SignaturePad';
+import { SignatureField } from '../../SignatureField';
 import { buildReservation } from '../../contracts';
 import { formatCpf, formatDate, formatPhone } from '../../format';
 import { COMMISSION_LABEL, contractCommission } from '../../commission';
@@ -65,7 +65,6 @@ export function MembersProposals() {
   const [manualPrice, setManualPrice] = useState(0);
   const [flow, setFlow] = useState<FlowInput>(() => presetFlow('mensal'));
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [signature, setSignature] = useState('');
   const [quickName, setQuickName] = useState('');
   const [quickPhone, setQuickPhone] = useState('');
   const [quickCpf, setQuickCpf] = useState('');
@@ -168,7 +167,6 @@ export function MembersProposals() {
     });
     if (created) {
       setPreviewId(created.id);
-      setSignature('');
       setParams({}, { replace: true });
       setTimeout(() => document.getElementById('reserva')?.scrollIntoView({ behavior: 'smooth' }), 80);
     }
@@ -420,8 +418,7 @@ export function MembersProposals() {
                     type="button"
                     onClick={() => {
                       setPreviewId(item.id);
-                      setSignature('');
-                      setTimeout(() => document.getElementById('reserva')?.scrollIntoView({ behavior: 'smooth' }), 60);
+                                      setTimeout(() => document.getElementById('reserva')?.scrollIntoView({ behavior: 'smooth' }), 60);
                     }}
                     className={`w-full rounded-2xl border p-4 text-left ${previewId === item.id ? 'border-[color:var(--ov-gold)]' : 'border-[color:var(--ov-line)]'}`}
                   >
@@ -490,6 +487,12 @@ export function MembersProposals() {
               <p className="text-xs opacity-60">
                 Reservante{preview.record.reservation.signedAt ? ` · assinado em ${formatDate(preview.record.reservation.signedAt)}` : ''}
               </p>
+              {preview.record.reservation.signerName ? (
+                <p className="text-[11px] opacity-70">
+                  Assinado eletronicamente por {preview.record.reservation.signerName} · CPF {preview.record.reservation.signerCpf}
+                  {preview.record.reservation.signatureMethod === 'desenho' ? ' · assinatura desenhada' : ''}
+                </p>
+              ) : null}
             </div>
             <div>
               <div className="h-20" />
@@ -502,10 +505,12 @@ export function MembersProposals() {
             {!preview.record.reservation.signedAt ? (
               <>
                 <p className="text-xs font-semibold uppercase tracking-widest opacity-60">Assinatura do cliente</p>
-                <SignaturePad value={signature} onChange={setSignature} />
-                <button type="button" className={primaryBtn} disabled={!signature} onClick={() => signReservation(preview.record.id, signature)}>
-                  Assinar reserva e gerar Pix
-                </button>
+                <SignatureField
+                  key={preview.record.id}
+                  defaultName={preview.client.name}
+                  defaultCpf={preview.client.cpf}
+                  onSign={(dataUrl, meta) => signReservation(preview.record.id, dataUrl, meta)}
+                />
               </>
             ) : (
               <>
