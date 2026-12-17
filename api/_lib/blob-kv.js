@@ -16,7 +16,8 @@ async function readDoc(key) {
   const { get } = await blob();
   let result = null;
   try {
-    result = await get(path(key), { access: ACCESS });
+    // useCache: false lê da origem: a gravação feita um instante antes já aparece
+    result = await get(path(key), { access: ACCESS, useCache: false });
   } catch (error) {
     if (/not.?found/i.test(String(error && (error.name || error.message)))) return { value: null, etag: null };
     throw error;
@@ -122,3 +123,4 @@ export async function blobCommand([cmd, key, ...args]) {
       throw new Error(`Comando não suportado no Blob: ${cmd}`);
   }
 }
+

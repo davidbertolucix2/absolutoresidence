@@ -12,6 +12,10 @@ export default async function handler(req, res) {
       const t1 = Date.now();
       const back = await redis(['GET', 'yes:health']);
       out.test = { ok: back === stamp, writeMs: t1 - t0, readMs: Date.now() - t1 };
+      // segunda rodada: grava de novo e confere na hora (pega cache velho)
+      const stamp2 = `${stamp}#2`;
+      await redis(['SET', 'yes:health', stamp2]);
+      out.test.ok2 = (await redis(['GET', 'yes:health'])) === stamp2;
     } catch (error) {
       out.test = { ok: false, error: String(error && error.message ? error.message : error) };
     }
