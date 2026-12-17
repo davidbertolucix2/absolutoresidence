@@ -1,19 +1,35 @@
 {
-  "id": "/membros/",
+  "id": "/membros",
   "name": "YES Corretor",
   "short_name": "YES Corretor",
   "description": "Área do corretor YES Construtora: unidades, propostas, reserva com Pix e material.",
   "lang": "pt-BR",
-  "start_url": "/membros/?app=1",
-  "scope": "/membros/",
+  "start_url": "/membros?app=1",
+  "scope": "/membros",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "portrait",
   "background_color": "#0b0b0c",
   "theme_color": "#0b0b0c",
   "icons": [
-    { "src": "/membros/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/membros/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/membros/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/membros/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/membros/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/membros/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

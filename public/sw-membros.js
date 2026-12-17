@@ -1,4 +1,4 @@
-// Service worker do app (escopo só desta área: o site da YES nunca é controlado por ele).
+// Service worker do app (registrado com escopo só desta área: o site da YES nunca é controlado por ele).
 // Rede primeiro; sem rede, mostra a última versão da tela que já foi aberta.
 const CACHE = 'yes-app-v1';
 self.addEventListener('install', () => self.skipWaiting());

@@ -1,5 +1,6 @@
 // App instalável (PWA) só para a área do corretor (/membros/) e o painel da YES (/admin/).
-// Cada área tem manifesto e service worker com escopo próprio: o site público (/, /absoluto, /prime)
+// Cada área tem manifesto e service worker com escopo próprio ("/membros" e "/admin", que cobrem
+// também /membros/... e /admin/...): o site público (/, /absoluto, /prime)
 // não tem manifesto, não é instalável e nunca abre dentro do app — links para o site saem para o navegador.
 import { useEffect, useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
@@ -43,7 +44,11 @@ export function usePwaArea(area: AppArea, enabled = true) {
     setTag('meta[name="mobile-web-app-capable"]', () => document.createElement('meta'), { name: 'mobile-web-app-capable', content: 'yes' });
     setTag('meta[name="apple-mobile-web-app-status-bar-style"]', () => document.createElement('meta'), { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
     setTag('meta[name="apple-mobile-web-app-title"]', () => document.createElement('meta'), { name: 'apple-mobile-web-app-title', content: area === 'admin' ? 'YES Gestão' : 'YES Corretor' });
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register(`/${area}/sw.js`, { scope: `/${area}/` }).catch(() => undefined);
+    if ('serviceWorker' in navigator) {
+      // limpa o registro da primeira versão (escopo com barra no final)
+      navigator.serviceWorker.getRegistrations().then((regs) => regs.filter((r) => /\/(membros|admin)\/$/.test(r.scope)).forEach((r) => r.unregister())).catch(() => undefined);
+      navigator.serviceWorker.register(`/sw-${area}.js`, { scope: `/${area}` }).catch(() => undefined);
+    }
     return () => {
       // saindo da área (ex.: indo para o site), o site volta a não ser instalável
       document.head.querySelectorAll('[data-pwa="1"]').forEach((el) => el.remove());

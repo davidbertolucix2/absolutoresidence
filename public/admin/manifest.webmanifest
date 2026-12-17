@@ -1,19 +1,35 @@
 {
-  "id": "/admin/",
+  "id": "/admin",
   "name": "YES Gestão",
   "short_name": "YES Gestão",
   "description": "Painel da YES Construtora: CRM de propostas, tabela de vendas, contratos e comissões.",
   "lang": "pt-BR",
-  "start_url": "/admin/?app=1",
-  "scope": "/admin/",
+  "start_url": "/admin?app=1",
+  "scope": "/admin",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "portrait",
   "background_color": "#0b0b0c",
   "theme_color": "#0b0b0c",
   "icons": [
-    { "src": "/admin/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/admin/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/admin/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/admin/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/admin/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/admin/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
