@@ -59,6 +59,15 @@ export default async function handler(req, res) {
       }
       const current = parse(await redis(['HGET', HASH, id]));
       const record = { ...entry.record };
+      // número da proposta único entre todos os corretores: o servidor numera na primeira chegada
+      if (current) record.number = current.record.number;
+      else {
+        const m = String(record.number || '').match(/^([A-Z]+)-(\d{4})-/);
+        const prefix = m ? m[1] : 'PRP';
+        const year = m ? m[2] : String(new Date().getFullYear());
+        const seq = Number(await redis(['INCR', `yes:crm:seq:${prefix}-${year}`]));
+        record.number = `${prefix}-${year}-${String(seq).padStart(3, '0')}`;
+      }
       if (current) {
         for (const key of ADMIN_FIELDS) if (key in current.record) record[key] = current.record[key];
         // Pix confirmado pela gestão não volta para "informado"
