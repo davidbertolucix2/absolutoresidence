@@ -82,7 +82,13 @@ function markSeen(area: TourArea, user: string) {
 /** Primeiro elemento visível com data-tour=target (menu lateral no computador, menu de cima no celular). */
 function findTarget(target: string): HTMLElement | null {
   const all = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`));
-  return all.find((el) => el.offsetParent !== null && el.getBoundingClientRect().width > 0) ?? null;
+  // getBoundingClientRect em vez de offsetParent: elementos "fixed" (botão de ajuda) também contam
+  return (
+    all.find((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    }) ?? null
+  );
 }
 
 const tourEvents = new EventTarget();
@@ -200,13 +206,16 @@ export function GuidedTour({ area, user, name }: { area: TourArea; user: string;
 
   return (
     <div className="fixed inset-0 z-[95]" role="dialog" aria-modal="true" aria-label="Tutorial">
-      {/* escurece tudo menos o item destacado; cliques fora não fazem nada (tour obrigatório) */}
-      <div className="absolute inset-0" />
+      {/* escurece tudo menos o item destacado (4 faixas); cliques fora não fazem nada (tour obrigatório) */}
       {box ? (
-        <div
-          className="pointer-events-none absolute rounded-xl ring-2 ring-[color:var(--ov-gold)] transition-all duration-300"
-          style={{ ...box, boxShadow: '0 0 0 9999px rgba(0,0,0,0.72)' }}
-        />
+        <>
+          <div className="absolute left-0 right-0 top-0 bg-black/70" style={{ height: Math.max(0, box.top) }} />
+          <div className="absolute bottom-0 left-0 right-0 bg-black/70" style={{ top: box.top + box.height }} />
+          <div className="absolute left-0 bg-black/70" style={{ top: box.top, height: box.height, width: Math.max(0, box.left) }} />
+          <div className="absolute right-0 bg-black/70" style={{ top: box.top, height: box.height, left: box.left + box.width }} />
+          <div className="pointer-events-none absolute rounded-xl border-2 border-[color:var(--ov-gold)] transition-all duration-300" style={box} />
+          <div className="absolute" style={box} />
+        </>
       ) : (
         <div className="absolute inset-0 bg-black/70" />
       )}
