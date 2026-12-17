@@ -20,5 +20,16 @@ export default async function handler(req, res) {
       out.test = { ok: false, error: String(error && error.message ? error.message : error) };
     }
   }
+  if (req.query.probe && ADMIN_KEY && req.query.key === ADMIN_KEY && out.backend === 'blob') {
+    const { get, head } = await import('@vercel/blob');
+    const path = `kv/${String(req.query.probe).replace(/[^\w.:-]/g, '_')}.json`;
+    try {
+      const g = await get(path, { access: 'private', useCache: false });
+      const h = await head(path).catch((e) => ({ error: String(e.message) }));
+      out.probe = { path, getEtag: g && g.blob && g.blob.etag, headEtag: h && (h.etag || h.error), size: g && g.blob && g.blob.size, keys: g && g.blob ? Object.keys(g.blob) : null };
+    } catch (e) {
+      out.probe = { error: String(e.message) };
+    }
+  }
   res.status(200).json(out);
 }

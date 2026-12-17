@@ -30,7 +30,9 @@ async function readDoc(key) {
   } catch {
     value = null;
   }
-  return { value, etag: (result.blob && result.blob.etag) || null };
+  // a leitura comprimida devolve ETag fraco (W/"…"); a gravação condicional compara com o forte
+  const etag = (result.blob && result.blob.etag) || null;
+  return { value, etag: etag ? etag.replace(/^W\//, '') : null };
 }
 
 async function writeDoc(key, value, etag) {
