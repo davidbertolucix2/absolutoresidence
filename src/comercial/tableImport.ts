@@ -10,7 +10,20 @@ const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs
 const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
 const SHEETJS = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
 
-const MONEY = /(?:R\$\s*)?\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|(?:R\$\s*)\d+(?:,\d{1,2})?|\b\d{5,7}(?:,\d{1,2})?\b/g;
+const MONEY = /(?:R\$\s*)?\d+(?:[.,]\d+)*\s*(?:mil|mi|milh(?:ão|ões))\b|(?:R\$\s*)?\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|(?:R\$\s*)\d+(?:,\d{1,2})?|\b\d{5,7}(?:,\d{1,2})?\b/gi;
+
+/** Valor em reais, aceitando o formato das tabelas da YES: "R$ 684mil", "R$ 1.165mi", "674.000,00". */
+export function moneyValue(raw: string): number {
+  const t = raw.replace(/R\$/i, '').trim().toLowerCase();
+  const short = t.match(/^([\d.,]+)\s*(mil|mi|milh)/);
+  if (short) {
+    const digits = short[1];
+    if (short[2] === 'mil') return Math.round(Number(digits.replace(/\./g, '').replace(',', '.')) * 1000);
+    // milhão: "1.165mi" e "1,165mi" = 1,165 milhão
+    return Math.round(Number(digits.replace(',', '.')) * 1_000_000);
+  }
+  return parseMoney(t);
+}
 const UNIT_CELL = /^(?:apto\.?|apt\.?|apartamento|unidade|un\.?|loft|studio|sala|n[ºo°]\.?)?\s*(\d{3,4})(?:\s*[-–]\s*\D.*)?$/i;
 
 function statusOf(text: string): UnitStatus | undefined {
@@ -24,21 +37,30 @@ function statusOf(text: string): UnitStatus | undefined {
 /** Interpreta texto em linhas (CSV, TSV, linhas de PDF com células separadas por |). */
 export function parseTableText(text: string, knownIds?: Set<string>): ImportRow[] {
   const byId = new Map<string, ImportRow>();
+  // tabela "corrida" numa linha só (texto copiado do PDF): quebra antes de cada número de unidade conhecida
+  if (knownIds) text = text.replace(/(^|\s)(\d{3,4})(?=\s+\d{2}(?:[,.]\d+)?\s)/g, (m, sp, id) => (knownIds.has(id) ? `\n${id}` : m));
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     const cells = line.split(/\s*[;\t|]\s*|,(?=\s*[A-Za-zÀ-ú"])/).map((c) => c.replace(/^"|"$/g, '').trim());
     let id = '';
+    let rest = '';
     for (const cell of cells) {
       const m = cell.match(UNIT_CELL);
       if (m && (!knownIds || knownIds.has(m[1]))) {
         id = m[1];
+        rest = cells.filter((c) => c !== cell).join(' | ');
         break;
       }
     }
-    if (!id) continue;
-    const rest = cells.filter((c) => !UNIT_CELL.test(c)).join(' | ');
-    const prices = (rest.match(MONEY) || []).map((v) => parseMoney(v)).filter((v) => v >= 50_000);
+    if (!id) {
+      // linha sem separadores: "601 52 Apto 2 07-G1 R$ 684mil"
+      const lead = line.match(/^(?:apto\.?\s*|unidade\s*)?(\d{3,4})\s+(.*)$/i);
+      if (!lead || (knownIds && !knownIds.has(lead[1]))) continue;
+      id = lead[1];
+      rest = lead[2];
+    }
+    const prices = (rest.match(MONEY) || []).map((v) => moneyValue(v)).filter((v) => v >= 50_000);
     const price = prices.length ? Math.max(...prices) : undefined;
     const status = statusOf(rest) ?? (price ? 'disponivel' : undefined);
     if (!byId.has(id)) byId.set(id, { id, status, price });

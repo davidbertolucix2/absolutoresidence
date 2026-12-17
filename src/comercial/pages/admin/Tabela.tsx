@@ -130,6 +130,28 @@ export function AdminTabela() {
       setReading(false);
     }
   };
+  // Pega a tabela mais recente na pasta do Drive da construtora ("MM.AAAA TABELA DE VENDAS ….pdf").
+  const fromDrive = async () => {
+    setReading(true);
+    setMsg('Procurando a tabela no Drive…');
+    try {
+      const res = await fetch('/api/drive-folders');
+      const body = (await res.json()) as { items?: { id: string; name: string; folder: boolean }[] };
+      const order = (n: string) => {
+        const m = n.match(/(\d{1,2})[._-](\d{4})/);
+        return m ? Number(m[2]) * 100 + Number(m[1]) : 0;
+      };
+      const pick = (body.items || []).filter((i) => !i.folder && /tabela/i.test(i.name) && /\.(pdf|xlsx?|csv)$/i.test(i.name)).sort((a, b) => order(b.name) - order(a.name))[0];
+      if (!pick) throw new Error('nenhum arquivo com “tabela” no nome na pasta do Drive');
+      const file = await fetch(`/api/drive-file?id=${pick.id}`);
+      if (!file.ok) throw new Error('o Drive não liberou o arquivo');
+      await onFile(new File([await file.blob()], pick.name));
+      setMsg(`Lida do Drive: ${pick.name}`);
+    } catch (e) {
+      setMsg(`Não consegui buscar no Drive: ${(e as Error).message}`);
+      setReading(false);
+    }
+  };
   const clearImport = () => {
     setCsv('');
     setFileRows(null);
@@ -296,6 +318,9 @@ export function AdminTabela() {
               {reading ? 'Lendo…' : 'Escolher arquivo'}
               <input type="file" accept=".pdf,.xlsx,.xls,.ods,.csv,.txt,.tsv" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
             </label>
+            <button type="button" className={`${secondaryBtn} ml-2`} disabled={reading} onClick={() => void fromDrive()}>
+              Buscar a mais recente no Drive
+            </button>
             {fileName ? <p className="text-xs">Arquivo: {fileName}</p> : null}
             {!fileRows ? (
               <details className="text-xs">
