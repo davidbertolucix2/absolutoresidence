@@ -4,10 +4,12 @@ import { fieldClass, labelClass, primaryBtn, Wordmark } from '../chrome';
 import { formatPhone } from '../format';
 import { useStore } from '../store';
 import { InstallAppButton, usePwaArea, type AppArea } from '../pwa';
+import { GoogleButton, authApi, googleClientId } from '../googleAuth';
 import { getUnit, KIND_LABEL } from '../../data/units';
 
 export function LoginPage({ area }: { area?: AppArea } = {}) {
-  const { session, login, signup } = useStore();
+  const { session, login, signup, loginGoogle } = useStore();
+  const google = Boolean(googleClientId());
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -30,6 +32,23 @@ export function LoginPage({ area }: { area?: AppArea } = {}) {
   usePwaAreaIf(area);
 
   if (session) return <Navigate to={from} replace />;
+
+  const onGoogle = async (credential: string) => {
+    setError('');
+    setBusy(true);
+    const res = await authApi.google(credential);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    if (res.data.user.status === 'bloqueado') {
+      setError('Acesso bloqueado pela YES. Fale com o comercial.');
+      return;
+    }
+    loginGoogle(res.data.user, res.data.token);
+    navigate(area === 'admin' && res.data.user.role === 'gestao' ? '/admin' : from, { replace: true });
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -67,6 +86,17 @@ export function LoginPage({ area }: { area?: AppArea } = {}) {
             </p>
           ) : null}
 
+          {google ? (
+            <div className="mt-6 space-y-3 rounded-2xl border border-[color:var(--ov-line)] p-5 text-center">
+              <p className="text-sm">Entre com a sua conta Google. Cada corretor tem o próprio acesso; a YES aprova o primeiro acesso.</p>
+              <GoogleButton onCredential={(c) => void onGoogle(c)} />
+              {busy ? <p className="text-xs text-[color:var(--ov-muted)]">Conferindo…</p> : null}
+              {error ? <p className="text-sm text-[color:var(--ov-danger)]">{error}</p> : null}
+            </div>
+          ) : null}
+
+          <details className="mt-5" open={!google}>
+          {google ? <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)]">Entrar com usuário e senha</summary> : null}
           <div className="mt-6 grid grid-cols-2 gap-1 rounded-full border border-[color:var(--ov-line)] p-1 text-xs font-semibold uppercase tracking-wide">
             {(['entrar', 'cadastro'] as const).map((item) => (
               <button
@@ -124,13 +154,14 @@ export function LoginPage({ area }: { area?: AppArea } = {}) {
               required
             />
           </label>
-          {error ? <p className="mt-3 text-sm text-[color:var(--ov-danger)]">{error}</p> : null}
+          {error && !google ? <p className="mt-3 text-sm text-[color:var(--ov-danger)]">{error}</p> : null}
           <button type="submit" className={`${primaryBtn} mt-6 w-full`} disabled={busy}>
             {busy ? 'Aguarde…' : mode === 'entrar' ? 'Entrar' : 'Criar conta e continuar'}
           </button>
           <p className="mt-4 text-xs leading-relaxed text-[color:var(--ov-muted)]">
-            Os dados ficam salvos neste navegador. Use sempre o mesmo aparelho ou exporte o backup em Conta.
+            {google ? 'Acesso por usuário e senha fica só neste aparelho. Prefira o login com Google.' : 'Os dados ficam salvos neste navegador. Use sempre o mesmo aparelho ou exporte o backup em Conta.'}
           </p>
+          </details>
         </form>
       </div>
     </div>
