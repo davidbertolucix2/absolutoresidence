@@ -25,16 +25,9 @@ export function WhatsFab({ text }: { text: string }) {
   );
 }
 
-function YesLogo({ size = 40 }: { size?: number }) {
-  return (
-    <span className="inline-flex items-center gap-3">
-      <img src="/img/yes-logo.png" alt="" width={size} height={size} className="rounded-full" />
-      <span className="leading-none">
-        <span className="ov-serif block text-2xl tracking-[0.18em]">YES</span>
-        <span className="block text-[9px] font-semibold uppercase tracking-[0.34em] text-[color:var(--ov-cream)]/60">Construtora</span>
-      </span>
-    </span>
-  );
+/** Logo oficial (kit de marca): branca sobre fundo transparente, sem alteração do desenho. */
+function YesLogo({ height = 34 }: { height?: number }) {
+  return <img src="/img/marca/yes-logo-branca.png" alt="YES Construtora" style={{ height, width: 'auto' }} />;
 }
 
 function YesLayout({ children, title }: { children: ReactNode; title: string }) {
@@ -48,7 +41,7 @@ function YesLayout({ children, title }: { children: ReactNode; title: string }) 
     return () => window.removeEventListener('scroll', onScroll);
   }, [title]);
   return (
-    <div className="ab-site min-h-screen bg-[color:var(--ov-bg)] text-[color:var(--ov-cream)]">
+    <div className="ab-site yes-site min-h-screen bg-[color:var(--ov-bg)] text-[color:var(--ov-cream)]">
       <header className={`ov-nav ${scrolled || pathname !== '/' ? 'is-scrolled' : ''}`}>
         <div className="ov-wrap flex h-[72px] items-center justify-between gap-4">
           <Link to="/" aria-label="YES Construtora — início">
@@ -79,7 +72,7 @@ function YesLayout({ children, title }: { children: ReactNode; title: string }) 
       <footer id="contato" className="border-t border-[color:var(--ov-line)] py-14">
         <div className="ov-wrap grid gap-10 md:grid-cols-[1.2fr_1fr_1fr]">
           <div>
-            <YesLogo size={48} />
+            <YesLogo height={52} />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-[color:var(--ov-muted)]">
               Construção e incorporação de alto padrão. Residencial, comercial e industrial.
             </p>

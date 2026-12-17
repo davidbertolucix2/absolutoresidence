@@ -18,22 +18,12 @@ export function Wordmark({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** Marca da YES Construtora para o CRM (logo do Instagram @yesconstrutora em /img/yes-logo.png). */
+/** Marca da YES Construtora no CRM: logo oficial do kit de marca (branca ou preta, sem alterar o desenho). */
 export function YesWordmark({ dark = false, sub = 'Área comercial' }: { dark?: boolean; sub?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${dark ? 'text-[#14110c]' : 'text-[color:var(--ov-cream)]'}`}>
-      <img
-        src="/img/yes-logo.png"
-        alt=""
-        className="h-9 w-9 rounded-full object-cover"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-        }}
-      />
-      <span className="leading-none">
-        <span className="ov-serif block text-xl tracking-[0.14em]">YES</span>
-        <span className="block text-[9px] font-semibold uppercase tracking-[0.32em] opacity-70">Construtora · {sub}</span>
-      </span>
+    <span className={`inline-flex items-center gap-3 ${dark ? 'text-[#0b0b0c]' : 'text-[color:var(--ov-cream)]'}`}>
+      <img src={dark ? '/img/marca/yes-logo-preta.png' : '/img/marca/yes-logo-branca.png'} alt="YES Construtora" className="h-8 w-auto" />
+      {sub ? <span className="border-l border-current/30 pl-3 text-[9px] font-semibold uppercase leading-tight tracking-[0.28em] opacity-70">{sub}</span> : null}
     </span>
   );
 }

@@ -88,7 +88,7 @@ const blank = (value: string | undefined, fallback = '____________') => (value &
 
 // Área real privativa dos lofts de meio (45,38 m² ou 42,62 m² conforme o modelo). Preencher quando a
 // construtora confirmar qual unidade tem qual área.
-export const LOFT_MID_AREA: Record<string, number | null> = { '1102': null, '1103': null, '1104': null, '1105': null };
+export const LOFT_MID_AREA: Record<string, number | null> = { '1102': 45.38, '1103': 45.38, '1104': 45.38, '1105': 45.38 }; // confirmado pela YES em 17/12/2026
 
 // ------------------------------------------------------------------ partes
 export function vendedoraText(company: CompanyInfo): string {
@@ -125,7 +125,7 @@ function unidadeText(unit: Unit | null, record: ContractRecord): string {
       return `a) A unidade, sendo 01 LOFT de nº ${unit.id} – localizado no ${unit.floor}º pavimento, ${lado}, ${ref}, possuindo internamente: living integrado – sala, cozinha e churrasqueira, 01 dormitório e banheiro social. Superior com hall e 01 suíte, área real privativa de 68,35m².`;
     }
     const area = LOFT_MID_AREA[unit.id];
-    const areaTxt = area ? `${area.toLocaleString('pt-BR')}m²` : '____m² (45,38m² ou 42,62m², a confirmar pela PROMITENTE VENDEDORA)';
+    const areaTxt = area ? `${area.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}m²` : '____m² (45,38m² ou 42,62m², a confirmar pela PROMITENTE VENDEDORA)';
     return `a) A unidade, sendo 01 LOFT de nº ${unit.id} – localizado no ${unit.floor}º pavimento, ${meio}, ${ref}, possuindo internamente: living integrado – sala, cozinha e churrasqueira e banheiro social. Superior com 01 dormitório, área real privativa de ${areaTxt}.`;
   }
   if (unit.kind === 'apto') {

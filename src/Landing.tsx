@@ -785,8 +785,8 @@ function Footer() {
           <Link to="/entrar" className="text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
             Área do corretor
           </Link>
-          <Link to="/" className="text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
-            Um empreendimento YES Construtora
+          <Link to="/" className="inline-flex items-center gap-3 text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
+            Um empreendimento <img src="/img/marca/yes-logo-branca.png" alt="YES Construtora" className="h-6 w-auto" />
           </Link>
           <span className="text-xs text-[color:var(--ov-muted)]">© {new Date().getFullYear()} YES Construtora Ltda · CNPJ 12.231.327/0001-53</span>
         </div>
