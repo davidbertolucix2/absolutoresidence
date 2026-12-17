@@ -4,18 +4,19 @@ import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, S
 import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
+import { GuidedTour, HelpButton } from '../../tour';
 import { authApi, getAuthToken } from '../../googleAuth';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
 import { useState } from 'react';
 import { BRAND } from '../../../data/developments';
 
 const NAV = [
-  { to: '/membros', label: 'Início', icon: LayoutDashboard, end: true },
-  { to: '/membros/carteira', label: 'Clientes', icon: Users },
-  { to: '/membros/propostas', label: 'Propostas', icon: FileText },
-  { to: '/membros/unidades', label: 'Unidades', icon: Building2 },
-  { to: '/membros/material', label: 'Material', icon: FolderOpen },
-  { to: '/membros/conta', label: 'Conta', icon: CircleUser },
+  { to: '/membros', tour: 'nav-inicio', label: 'Início', icon: LayoutDashboard, end: true },
+  { to: '/membros/carteira', tour: 'nav-clientes', label: 'Clientes', icon: Users },
+  { to: '/membros/propostas', tour: 'nav-propostas', label: 'Propostas', icon: FileText },
+  { to: '/membros/unidades', tour: 'nav-unidades', label: 'Unidades', icon: Building2 },
+  { to: '/membros/material', tour: 'nav-material', label: 'Material', icon: FolderOpen },
+  { to: '/membros/conta', tour: 'nav-conta', label: 'Conta', icon: CircleUser },
 ];
 
 export function MembersGate() {
@@ -127,6 +128,7 @@ function MembersLayout() {
           {NAV.map((item) => (
             <NavLink
               key={item.to}
+              data-tour={item.tour}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
@@ -166,6 +168,7 @@ function MembersLayout() {
             {NAV.map((item) => (
               <NavLink
                 key={item.to}
+                data-tour={item.tour}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
@@ -194,6 +197,8 @@ function MembersLayout() {
             </div>
           ) : null}
           <Outlet />
+          <HelpButton />
+          <GuidedTour area="membros" user={currentRep?.email ?? ''} name={currentRep?.fullName} />
         </div>
       </div>
     </div>

@@ -4,16 +4,17 @@ import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, S
 import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
+import { GuidedTour, HelpButton } from '../../tour';
 
 const NAV = [
-  { to: '/admin', label: 'Painel', icon: LayoutDashboard, end: true },
-  { to: '/admin/propostas', label: 'Propostas · CRM', icon: FileText },
-  { to: '/admin/tabela', label: 'Tabela de vendas', icon: Sheet },
-  { to: '/admin/cadastros', label: 'Corretores', icon: ClipboardCheck },
-  { to: '/admin/comissoes', label: 'Comissões', icon: Wallet },
-  { to: '/admin/ranking', label: 'Ranking', icon: Trophy },
-  { to: '/admin/empresa', label: 'Empresa', icon: Building2 },
-  { to: '/admin/testes', label: 'Dados de teste', icon: Eraser },
+  { to: '/admin', tour: 'nav-painel', label: 'Painel', icon: LayoutDashboard, end: true },
+  { to: '/admin/propostas', tour: 'nav-propostas', label: 'Propostas · CRM', icon: FileText },
+  { to: '/admin/tabela', tour: 'nav-tabela', label: 'Tabela de vendas', icon: Sheet },
+  { to: '/admin/cadastros', tour: 'nav-corretores', label: 'Corretores', icon: ClipboardCheck },
+  { to: '/admin/comissoes', tour: 'nav-comissoes', label: 'Comissões', icon: Wallet },
+  { to: '/admin/ranking', tour: 'nav-ranking', label: 'Ranking', icon: Trophy },
+  { to: '/admin/empresa', tour: 'nav-empresa', label: 'Empresa', icon: Building2 },
+  { to: '/admin/testes', tour: 'nav-testes', label: 'Dados de teste', icon: Eraser },
 ];
 
 export function AdminGate() {
@@ -61,6 +62,7 @@ export function AdminGate() {
           {NAV.map((item) => (
             <NavLink
               key={item.to}
+              data-tour={item.tour}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
@@ -93,6 +95,7 @@ export function AdminGate() {
           {NAV.map((item) => (
             <NavLink
               key={item.to}
+              data-tour={item.tour}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
@@ -107,6 +110,8 @@ export function AdminGate() {
         </div>
         <div className="max-w-6xl px-5 py-8 sm:px-8">
           <Outlet />
+          <HelpButton />
+          <GuidedTour area="admin" user={session.email} name={session.name} />
         </div>
       </div>
     </div>
