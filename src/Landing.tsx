@@ -19,6 +19,7 @@ import {
   TABLE_DATE,
   type Unit,
   type UnitKind,
+  MOTO_BOX_PRICE,
 } from './data/units';
 
 const proposeHref = (unit: Unit) => `/membros/propostas?unidade=${unit.id}`;
@@ -645,7 +646,7 @@ function PriceTable() {
               <p className="ov-kicker">Tabela de vendas · {TABLE_DATE}</p>
               <h2 className="ov-serif mt-3 text-4xl sm:text-6xl">Unidades disponíveis</h2>
               <p className="mt-3 max-w-xl text-[color:var(--ov-muted)]">
-                Entrada + saldo em até 72× direto com a construtora. Valores corrigidos pelo CUB/SC. Box para moto (2 m²): {formatBRL(37000)}.
+                Entrada + saldo em até 72× direto com a construtora. Valores corrigidos pelo CUB/SC. Box para moto (2 m²): {formatBRL(MOTO_BOX_PRICE)}.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

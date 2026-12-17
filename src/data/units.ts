@@ -17,8 +17,8 @@ export type Unit = {
 };
 
 export const TABLE_DATE = '11/12/2026';
-export const TABLE_LABEL = 'Tabela de vendas 11/2026';
-export const MOTO_BOX_PRICE = 37000;
+export const TABLE_LABEL = 'Tabela de vendas 12/2026';
+export const MOTO_BOX_PRICE = 42000; // tabela 11/12/2026: box para moto R$ 42 mil
 export const MAX_INSTALLMENTS = 72;
 export const COMMISSION_RATE = 0.08;
 

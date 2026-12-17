@@ -109,7 +109,7 @@ export function AdminOverview() {
       <YesWordmark sub="Painel da gestão" />
       <h1 className="ov-serif mt-6 text-4xl">Painel comercial</h1>
       <p className="mt-2 text-sm text-[color:var(--ov-muted)]">
-        {online.table ? `Tabela ao vivo${tableMeta().updatedAt ? ` · atualizada ${new Date(tableMeta().updatedAt!).toLocaleDateString('pt-BR')}` : ''}` : 'Tabela de vendas 11/2026 (banco não conectado)'} ·{' '}
+        {online.table ? `Tabela ao vivo${tableMeta().updatedAt ? ` · atualizada ${new Date(tableMeta().updatedAt!).toLocaleDateString('pt-BR')}` : ''}` : 'Tabela de vendas embutida (banco não conectado)'} ·{' '}
         {online.crm ? 'CRM online' : 'CRM deste navegador'}
       </p>
 

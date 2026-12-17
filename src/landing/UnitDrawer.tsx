@@ -112,7 +112,7 @@ export function UnitDrawer({ unit, reserved = false, onClose, proposeHref }: Pro
                       </li>
                     ))}
                   </ul>
-                  <p>Simulação com base na tabela 11/2026. Parcelas corrigidas pelo CUB/SC. Condições finais na proposta.</p>
+                  <p>Simulação com base na tabela de vendas vigente. Parcelas corrigidas pelo CUB/SC. Condições finais na proposta.</p>
                 </div>
                 <Link to={proposeHref(unit)} className="ov-btn ov-btn-gold mt-5 w-full" onClick={onClose}>
                   Fazer proposta desta unidade
