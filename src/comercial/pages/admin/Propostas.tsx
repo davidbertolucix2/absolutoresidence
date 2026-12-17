@@ -434,6 +434,11 @@ export function AdminPropostas() {
                 <p className="text-xs opacity-60">
                   Promissário(a) comprador(a){open.reservation.signedAt ? ` · assinatura da reserva em ${formatDate(open.reservation.signedAt)}` : ''}
                 </p>
+                {open.reservation.signerName ? (
+                  <p className="text-[11px] opacity-70">
+                    Reserva assinada eletronicamente por {open.reservation.signerName} · CPF {open.reservation.signerCpf}
+                  </p>
+                ) : null}
               </div>
               <div>
                 <div className="h-20" />
