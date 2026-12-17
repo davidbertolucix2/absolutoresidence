@@ -82,6 +82,7 @@ export function InstallAppButton({ area, className = '' }: { area: AppArea; clas
     <>
       <button
         type="button"
+        data-tour="install"
         className={`inline-flex items-center gap-2 rounded-full bg-[color:var(--ov-gold)] px-4 py-2 text-xs font-semibold text-[#14110c] ${className}`}
         onClick={async () => {
           if (deferred) {

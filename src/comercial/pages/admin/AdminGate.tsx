@@ -4,16 +4,18 @@ import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, S
 import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
+import { GuidedTour, HelpButton } from '../../tour';
+import { ThemeToggle, useAreaTheme } from '../../theme';
 
 const NAV = [
-  { to: '/admin', label: 'Painel', icon: LayoutDashboard, end: true },
-  { to: '/admin/propostas', label: 'Propostas · CRM', icon: FileText },
-  { to: '/admin/tabela', label: 'Tabela de vendas', icon: Sheet },
-  { to: '/admin/cadastros', label: 'Corretores', icon: ClipboardCheck },
-  { to: '/admin/comissoes', label: 'Comissões', icon: Wallet },
-  { to: '/admin/ranking', label: 'Ranking', icon: Trophy },
-  { to: '/admin/empresa', label: 'Empresa', icon: Building2 },
-  { to: '/admin/testes', label: 'Dados de teste', icon: Eraser },
+  { to: '/admin', tour: 'nav-painel', label: 'Painel', icon: LayoutDashboard, end: true },
+  { to: '/admin/propostas', tour: 'nav-propostas', label: 'Propostas · CRM', icon: FileText },
+  { to: '/admin/tabela', tour: 'nav-tabela', label: 'Tabela de vendas', icon: Sheet },
+  { to: '/admin/cadastros', tour: 'nav-corretores', label: 'Corretores', icon: ClipboardCheck },
+  { to: '/admin/comissoes', tour: 'nav-comissoes', label: 'Comissões', icon: Wallet },
+  { to: '/admin/ranking', tour: 'nav-ranking', label: 'Ranking', icon: Trophy },
+  { to: '/admin/empresa', tour: 'nav-empresa', label: 'Empresa', icon: Building2 },
+  { to: '/admin/testes', tour: 'nav-testes', label: 'Dados de teste', icon: Eraser },
 ];
 
 export function AdminGate() {
@@ -24,6 +26,7 @@ export function AdminGate() {
     document.title = 'Gestão comercial — YES Construtora';
   }, []);
   usePwaArea('admin');
+  useAreaTheme();
 
   if (!session) return <Navigate to="/admin/entrar" replace state={{ from: '/admin' }} />;
   if (!isStaff) {
@@ -61,6 +64,7 @@ export function AdminGate() {
           {NAV.map((item) => (
             <NavLink
               key={item.to}
+              data-tour={item.tour}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
@@ -84,6 +88,7 @@ export function AdminGate() {
         <Link to="/membros" className="px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
           Área do corretor
         </Link>
+        <ThemeToggle className="mx-2 mb-2 self-start" />
         <button type="button" onClick={logout} className="flex items-center gap-2 px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
           <LogOut size={16} /> Sair
         </button>
@@ -93,6 +98,7 @@ export function AdminGate() {
           {NAV.map((item) => (
             <NavLink
               key={item.to}
+              data-tour={item.tour}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
@@ -107,6 +113,8 @@ export function AdminGate() {
         </div>
         <div className="max-w-6xl px-5 py-8 sm:px-8">
           <Outlet />
+          <HelpButton />
+          <GuidedTour area="admin" user={session.email} name={session.name} />
         </div>
       </div>
     </div>
