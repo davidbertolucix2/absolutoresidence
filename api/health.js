@@ -1,5 +1,6 @@
 // Diagnóstico do banco: GET /api/health  (com ?key=<senha do CRM>&test=1 grava e lê um registro de teste)
 import { ADMIN_KEY, backend, nowIso, redis } from './_lib/redis.js';
+import { blobDebug } from './_lib/blob-kv.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -16,6 +17,8 @@ export default async function handler(req, res) {
       const stamp2 = `${stamp}#2`;
       await redis(['SET', 'yes:health', stamp2]);
       out.test.ok2 = (await redis(['GET', 'yes:health'])) === stamp2;
+      out.test.expected = stamp2;
+      if (out.backend === 'blob') out.debug = await blobDebug('yes:health');
     } catch (error) {
       out.test = { ok: false, error: String(error && error.message ? error.message : error) };
     }

@@ -153,3 +153,21 @@ export async function blobCommand([cmd, key, ...args]) {
       throw new Error(`Comando não suportado no Blob: ${cmd}`);
   }
 }
+
+/** Diagnóstico (sem expor segredos): de onde vem a leitura e o que ela devolve. */
+export async function blobDebug(key) {
+  const host = storeHost();
+  const out = { tokenPrefix: String(process.env.BLOB_READ_WRITE_TOKEN || '').slice(0, 15), host: Boolean(host) };
+  if (host) {
+    const res = await fetch(`https://${host}/${path(key)}?v=${Date.now()}`, { headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }, cache: 'no-store' });
+    out.fresh = { status: res.status, cache: res.headers.get('x-vercel-cache'), age: res.headers.get('age'), body: (await res.text()).slice(0, 60) };
+  }
+  try {
+    const { get } = await blob();
+    const r = await get(path(key), { access: ACCESS });
+    out.sdk = r ? { body: (await new Response(r.stream).text()).slice(0, 60), url: r.blob && r.blob.url ? new URL(r.blob.url).host.split('.').slice(1).join('.') : null } : null;
+  } catch (e) {
+    out.sdkError = String(e && e.message);
+  }
+  return out;
+}
