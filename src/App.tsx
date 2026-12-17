@@ -16,7 +16,7 @@ import { MembersDashboard } from './comercial/pages/members/Dashboard';
 import { MembersClients } from './comercial/pages/members/Clients';
 import { MembersProposals } from './comercial/pages/members/Proposals';
 import { MembersUnits } from './comercial/pages/members/Units';
-import { MembersRanking } from './comercial/pages/members/Ranking';
+import { AdminRanking } from './comercial/pages/admin/Ranking';
 import { MembersAccount } from './comercial/pages/members/Account';
 import { MembersMaterials } from './comercial/pages/members/Materials';
 import { HomePage, LazerPage, LocalizacaoPage, ProjetoPage, UnidadesPage } from './Landing';
@@ -67,6 +67,7 @@ export default function App() {
               <Route path="cadastros" element={<AdminCadastros />} />
               <Route path="comissoes" element={<AdminComissoes />} />
               <Route path="empresa" element={<AdminEmpresa />} />
+              <Route path="ranking" element={<AdminRanking />} />
               <Route path="testes" element={<AdminLimpeza />} />
             </Route>
             <Route path="/membros" element={<MembersGate />}>
@@ -76,7 +77,7 @@ export default function App() {
               <Route path="contratos" element={<Navigate to="/membros/propostas" replace />} />
               <Route path="unidades" element={<MembersUnits />} />
               <Route path="material" element={<MembersMaterials />} />
-              <Route path="ranking" element={<MembersRanking />} />
+              <Route path="ranking" element={<Navigate to="/membros" replace />} />
               <Route path="conta" element={<MembersAccount />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

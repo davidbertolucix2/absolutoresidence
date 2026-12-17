@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, ShieldCheck, Users } from 'lucide-react';
 import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
@@ -15,7 +15,6 @@ const NAV = [
   { to: '/membros/propostas', label: 'Propostas', icon: FileText },
   { to: '/membros/unidades', label: 'Unidades', icon: Building2 },
   { to: '/membros/material', label: 'Material', icon: FolderOpen },
-  { to: '/membros/ranking', label: 'Ranking', icon: Trophy },
   { to: '/membros/conta', label: 'Conta', icon: CircleUser },
 ];
 
