@@ -154,6 +154,11 @@ type StoreApi = {
   applyRemoteStatuses: (map: Record<string, RemoteStatus>) => void;
   updateCrm: (id: string, patch: Partial<ContractRecord>, note?: string) => Promise<boolean>;
   removeCrm: (id: string) => Promise<boolean>;
+  /** Dados de teste: apaga propostas/contratos/comissões no servidor e neste aparelho. */
+  removeCrmMany: (ids: string[] | 'all') => Promise<{ ok: boolean; removed: number; error?: string }>;
+  deleteClient: (id: string) => void;
+  deleteRep: (id: string) => void;
+  wipeLocal: (what: { contracts?: boolean; clients?: boolean; reps?: boolean }) => void;
   deleteContract: (id: string) => void;
   sendContract: (id: string) => void;
   signContract: (id: string, signatureDataUrl: string) => void;
@@ -420,7 +425,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       applyRemoteStatuses: (map) =>
         commit((prev) => ({
           ...prev,
-          contracts: prev.contracts.map((item) => {
+          // proposta excluída pela gestão (teste) some também do aparelho do corretor
+          contracts: prev.contracts.filter((item) => !map[item.id]?.deleted).map((item) => {
             const remote = map[item.id];
             if (!remote) return item;
             return {
@@ -457,6 +463,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const result = await crmApi.remove(id);
         return result.ok;
       },
+      removeCrmMany: async (ids) => {
+        const all = ids === 'all';
+        const list = all ? [] : ids;
+        commit((prev) => ({ ...prev, contracts: all ? [] : prev.contracts.filter((item) => !list.includes(item.id)) }));
+        const result = all ? await crmApi.removeAll() : list.length ? await crmApi.removeMany(list) : { ok: true as const, data: { ok: true as const, removed: 0 } };
+        return result.ok ? { ok: true, removed: result.data.removed } : { ok: result.code === 501, removed: 0, error: result.error };
+      },
+      deleteClient: (id) =>
+        commit((prev) => ({ ...prev, clients: prev.clients.filter((c) => c.id !== id), contracts: prev.contracts.filter((c) => c.clientId !== id) })),
+      deleteRep: (id) =>
+        commit((prev) => ({
+          ...prev,
+          reps: prev.reps.filter((rep) => rep.id !== id),
+          accounts: prev.accounts.filter((acc) => acc.repId !== id),
+        })),
+      wipeLocal: (what) =>
+        commit((prev) => ({
+          ...prev,
+          contracts: what.contracts ? [] : prev.contracts,
+          clients: what.clients ? [] : prev.clients,
+          reps: what.reps ? prev.reps.filter((rep) => rep.id === ADMIN_REP_ID || rep.id === prev.session?.repId) : prev.reps,
+        })),
       deleteContract: (id) =>
         commit((prev) => ({ ...prev, contracts: prev.contracts.filter((item) => item.id !== id || item.status !== 'rascunho') })),
       sendContract: (id) => {

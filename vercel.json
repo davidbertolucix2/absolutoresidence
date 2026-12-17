@@ -13,7 +13,15 @@
   "crons": [
     {
       "path": "/api/cron",
-      "schedule": "0 9 1 * *"
+      "schedule": "0 9 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/tables.js": {
+      "maxDuration": 30
+    },
+    "api/cron.js": {
+      "maxDuration": 60
+    }
+  }
 }

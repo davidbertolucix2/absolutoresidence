@@ -11,10 +11,15 @@
 //   GET    /api/crm                 gestão lista tudo            (header x-admin-key)
 //   PATCH  /api/crm                 gestão muda etapa, Pix, notas (header x-admin-key)
 //   DELETE /api/crm?id=x            gestão remove                 (header x-admin-key)
+//   DELETE /api/crm  { ids: [...] }  gestão remove várias (dados de teste)
+//   DELETE /api/crm  { all: true, confirm: 'APAGAR' }  gestão apaga todas as propostas
+// Proposta excluída vira "lápide": se o aparelho do corretor reenviar, ela não volta, e o aparelho
+// a remove ao consultar as etapas. A unidade reservada/vendida pelo CRM volta a ficar disponível.
 
 import { CRM_HASH as HASH, ADMIN_KEY, hasRedis, isAdmin, nowIso, parse, readBody, redis } from './_lib/redis.js';
 import { setUnitStatus } from './_lib/tables.js';
 
+const DELETED = 'yes:crm:deleted';
 const MAX_BODY = 600_000; // assinatura em PNG cabe com folga
 
 // Campos que só a gestão altera: o envio do corretor nunca sobrescreve.
@@ -46,6 +51,10 @@ export default async function handler(req, res) {
       const id = entry && entry.record && entry.record.id;
       if (!id || JSON.stringify(entry).length > MAX_BODY) {
         res.status(400).json({ error: 'Proposta inválida.' });
+        return;
+      }
+      if (await redis(['HGET', DELETED, id])) {
+        res.status(200).json({ ok: true, deleted: true });
         return;
       }
       const current = parse(await redis(['HGET', HASH, id]));
@@ -96,9 +105,11 @@ export default async function handler(req, res) {
         .slice(0, 100);
       if (ids.length) {
         const rows = await redis(['HMGET', HASH, ...ids]);
+        const gone = await redis(['HMGET', DELETED, ...ids]);
         const out = {};
         rows.forEach((raw, i) => {
           const entry = parse(raw);
+          if (!entry && gone && gone[i]) out[ids[i]] = { deleted: true };
           if (entry) {
             const r = entry.record;
             out[ids[i]] = { stage: r.stage, status: r.status, pix: r.reservation && r.reservation.pix, lostReason: r.lostReason || '', commissionStatus: r.commissionStatus };
@@ -153,10 +164,37 @@ export default async function handler(req, res) {
         res.status(401).json({ error: 'Senha do CRM incorreta.' });
         return;
       }
-      const removed = parse(await redis(['HGET', HASH, String(req.query.id || '')]));
-      await redis(['HDEL', HASH, String(req.query.id || '')]);
-      if (removed) await syncTable(removed.record, 'perdida');
-      res.status(200).json({ ok: true });
+      const body = readBody(req) || {};
+      let ids = req.query.id ? [String(req.query.id)] : Array.isArray(body.ids) ? body.ids.map(String) : [];
+      if (body.all) {
+        if (body.confirm !== 'APAGAR') {
+          res.status(400).json({ error: 'Para apagar tudo, confirme com APAGAR.' });
+          return;
+        }
+        const flat = (await redis(['HGETALL', HASH])) || [];
+        ids = flat.filter((_, i) => i % 2 === 0);
+      }
+      ids = ids.filter(Boolean).slice(0, 2000);
+      if (!ids.length) {
+        res.status(200).json({ ok: true, removed: 0 });
+        return;
+      }
+      const rows = await redis(['HMGET', HASH, ...ids]);
+      const removed = rows.map(parse).filter(Boolean);
+      await redis(['HDEL', HASH, ...ids]);
+      const stamp = nowIso();
+      await redis(['HSET', DELETED, ...ids.flatMap((id) => [id, stamp])]);
+      // devolve à venda as unidades que essas propostas reservaram/venderam pelo CRM
+      for (const entry of removed) {
+        const r = entry.record;
+        if (!r || !r.unitId) continue;
+        try {
+          await setUnitStatus(r.development || 'absoluto', r.unitId, 'disponivel', { onlyFrom: ['reservado', 'vendido'], requireCrm: true, reason: `proposta ${r.number} excluída` });
+        } catch {
+          /* tabela ainda não configurada */
+        }
+      }
+      res.status(200).json({ ok: true, removed: removed.length });
       return;
     }
 

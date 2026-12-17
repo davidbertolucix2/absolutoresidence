@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
-import { crmApi, getAdminKey, setAdminKey } from '../../crmApi';
+import { crmApi, getAdminKey, setAdminKey, type DriveSync } from '../../crmApi';
 import { applyLiveTable, FLOORS, formatBRL, KIND_SHORT, UNITS, type UnitStatus } from '../../../data/units';
 import { MoneyField, parseMoney } from '../../MoneyField';
 import { parseTableText, readTableFile, type ImportRow } from '../../tableImport';
@@ -19,6 +19,7 @@ export function AdminTabela() {
   const [units, setUnits] = useState<Record<string, Row>>({});
   const [meta, setMeta] = useState<{ updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>({ updatedAt: null, cub: null, autoEnabled: false, autoPct: 0, source: null });
   const [log, setLog] = useState<Log[]>([]);
+  const [drive, setDrive] = useState<DriveSync | null>(null);
   const [state, setState] = useState<'loading' | 'online' | 'offline' | 'auth'>('loading');
   const [msg, setMsg] = useState('');
   const [sel, setSel] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export function AdminTabela() {
     const lg = await crmApi.tableLog('absoluto');
     if (lg.ok) {
       setLog(lg.data.log);
+      setDrive(lg.data.drive ?? null);
       setState('online');
     } else setState(lg.code === 401 ? 'auth' : 'online');
   }, []);
@@ -309,7 +311,51 @@ export function AdminTabela() {
           </section>
 
           <section className="ov-card space-y-3 p-5">
-            <p className="ov-serif text-xl">Subir tabela nova</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="ov-serif text-xl">Tabela do Drive</p>
+              <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${drive?.paused ? 'bg-white/10' : drive?.error ? 'bg-[color:var(--ov-danger)]/30' : 'bg-[color:var(--ov-ok)]/30'}`}>
+                {drive?.paused ? 'Pausada' : drive?.error ? 'Atenção' : 'Automática'}
+              </span>
+            </div>
+            <p className="text-xs text-[color:var(--ov-muted)]">
+              A administração salva a tabela na pasta do Drive (ex.: “01.2027 TABELA DE VENDAS - ABSOLUTO.pdf”) e o sistema atualiza sozinho o CRM, a área do corretor
+              e o site: confere a cada 15 minutos e todo dia às 6h. Unidade que sai da tabela vira vendida. Reserva ou venda feita aqui no CRM não é desfeita pelo
+              arquivo.
+            </p>
+            <dl className="space-y-1 text-xs">
+              <div className="flex justify-between gap-2">
+                <dt className="text-[color:var(--ov-muted)]">Arquivo em uso</dt>
+                <dd className="text-right">{drive?.file || meta.source || '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[color:var(--ov-muted)]">Última conferência</dt>
+                <dd>{drive?.checkedAt ? new Date(drive.checkedAt).toLocaleString('pt-BR') : '—'}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[color:var(--ov-muted)]">Última atualização pelo Drive</dt>
+                <dd>{drive?.syncedAt ? new Date(drive.syncedAt).toLocaleString('pt-BR') : '—'}</dd>
+              </div>
+            </dl>
+            {drive?.error ? <p className="text-xs text-[color:var(--ov-gold-2)]">{drive.error}</p> : null}
+            {drive?.warnings?.length ? (
+              <ul className="list-disc space-y-1 pl-4 text-xs text-[color:var(--ov-gold-2)]">
+                {drive.warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={primaryBtn} onClick={() => void post({ action: 'drive-sync' }, 'Tabela do Drive conferida.')}>
+                Ler o Drive agora
+              </button>
+              <button type="button" className={secondaryBtn} onClick={() => void post({ action: 'drive-pause', paused: !drive?.paused }, drive?.paused ? 'Leitura automática retomada.' : 'Leitura automática pausada.')}>
+                {drive?.paused ? 'Retomar automático' : 'Pausar automático'}
+              </button>
+            </div>
+          </section>
+
+          <section className="ov-card space-y-3 p-5">
+            <p className="ov-serif text-xl">Subir tabela nova (manual)</p>
             <p className="text-xs text-[color:var(--ov-muted)]">
               Envie a tabela da construtora em <b>PDF, Excel ou CSV</b>. O sistema lê unidade, situação e preço de cada linha, mostra o que vai mudar e só grava quando você
               confirmar. A tabela nova substitui a anterior no site, na área do corretor e no CRM.

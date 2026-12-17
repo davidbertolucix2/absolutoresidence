@@ -71,14 +71,18 @@ export function applyPct(table, pct, filter = {}) {
 }
 
 /** Muda a situação de uma unidade; devolve true se mudou. `onlyFrom` limita a mudança (ex.: só se estava disponível). */
-export async function setUnitStatus(dev, unitId, status, { onlyFrom, by = 'crm', reason = '' } = {}) {
+export async function setUnitStatus(dev, unitId, status, { onlyFrom, by = 'crm', reason = '', requireCrm = false } = {}) {
   if (!SEEDS[dev] && !parse(await redis(['GET', TABLE_KEY(dev)]))) return false;
   const table = await getTable(dev);
   const row = table.units[unitId];
   if (!row || row.status === status) return false;
   if (onlyFrom && !onlyFrom.includes(row.status)) return false;
+  if (requireCrm && !row.crmAt) return false; // só desfaz o que o próprio CRM marcou
   const from = row.status;
   row.status = status;
+  // marca a origem: a sincronização com o Drive não desfaz reserva/venda feita no CRM
+  if (by === 'crm' && status !== 'disponivel') row.crmAt = nowIso();
+  else delete row.crmAt;
   await saveTable(dev, table, { by, text: `Unidade ${unitId}: ${from} → ${status}${reason ? ` (${reason})` : ''}` });
   return true;
 }

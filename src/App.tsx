@@ -9,6 +9,7 @@ import { AdminCadastros } from './comercial/pages/admin/Cadastros';
 import { AdminComissoes } from './comercial/pages/admin/Comissoes';
 import { AdminEmpresa } from './comercial/pages/admin/Empresa';
 import { AdminPropostas } from './comercial/pages/admin/Propostas';
+import { AdminLimpeza } from './comercial/pages/admin/Limpeza';
 import { AdminTabela } from './comercial/pages/admin/Tabela';
 import { MembersGate } from './comercial/pages/members/MembersGate';
 import { MembersDashboard } from './comercial/pages/members/Dashboard';
@@ -56,6 +57,8 @@ export default function App() {
               <Route key={d.id} path={d.path} element={<DevelopmentPage dev={d} />} />
             ))}
             <Route path="/entrar" element={<LoginPage />} />
+            <Route path="/membros/entrar" element={<LoginPage area="membros" />} />
+            <Route path="/admin/entrar" element={<LoginPage area="admin" />} />
             <Route path="/proposta" element={<Navigate to="/membros/propostas" replace />} />
             <Route path="/admin" element={<AdminGate />}>
               <Route index element={<AdminOverview />} />
@@ -64,6 +67,7 @@ export default function App() {
               <Route path="cadastros" element={<AdminCadastros />} />
               <Route path="comissoes" element={<AdminComissoes />} />
               <Route path="empresa" element={<AdminEmpresa />} />
+              <Route path="testes" element={<AdminLimpeza />} />
             </Route>
             <Route path="/membros" element={<MembersGate />}>
               <Route index element={<MembersDashboard />} />

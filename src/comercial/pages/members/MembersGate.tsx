@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
+import { InstallAppButton, usePwaArea } from '../../pwa';
 
 const NAV = [
   { to: '/membros', label: 'Início', icon: LayoutDashboard, end: true },
@@ -17,8 +18,9 @@ const NAV = [
 export function MembersGate() {
   const { session, currentRep } = useStore();
   const location = useLocation();
+  usePwaArea('membros');
   if (!session || !currentRep) {
-    return <Navigate to="/entrar" replace state={{ from: `${location.pathname}${location.search}` }} />;
+    return <Navigate to="/membros/entrar" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
   return <MembersLayout />;
 }
@@ -34,9 +36,10 @@ function MembersLayout() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="print:hidden hidden flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pb-6 pt-6 lg:flex lg:sticky lg:top-0 lg:h-dvh">
-        <Link to="/" className="px-2">
+        <Link to="/membros" className="px-2">
           <YesWordmark sub="Corretores" />
         </Link>
+        <InstallAppButton area="membros" className="mx-2 mt-4" />
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{currentRep?.fullName}</p>
         {currentRep?.creci ? <p className="px-2 text-[10px] uppercase tracking-widest text-[color:var(--ov-gold)]">CRECI {currentRep.creci}</p> : null}
         <nav className="mt-6 flex-1 space-y-1">
@@ -69,10 +72,11 @@ function MembersLayout() {
       </aside>
       <div className="min-w-0">
         <div className="print:hidden sticky top-0 z-30 border-b border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)]/95 backdrop-blur lg:hidden">
-          <div className="flex items-center justify-between px-4 pt-3">
-            <Link to="/">
+          <div className="flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <Link to="/membros">
               <YesWordmark sub="Corretores" />
             </Link>
+            <InstallAppButton area="membros" className="ml-auto !px-3 !py-1.5" />
             <button type="button" onClick={logout} className="text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)]">
               Sair
             </button>
