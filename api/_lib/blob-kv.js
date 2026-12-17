@@ -21,7 +21,7 @@ function storeHost() {
 async function readFresh(key) {
   const host = storeHost();
   if (!host) return undefined;
-  const res = await fetch(`https://${host}/${path(key)}?v=${Date.now()}${Math.random().toString(36).slice(2, 8)}`, {
+  const res = await fetch(`https://${host}/${path(key)}?cache=0`, {
     headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`, 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
     cache: 'no-store',
   });
@@ -38,16 +38,11 @@ async function readFresh(key) {
 }
 
 async function readDoc(key) {
-  try {
-    const fresh = await readFresh(key);
-    if (fresh) return fresh;
-  } catch {
-    /* usa o SDK */
-  }
   const { get } = await blob();
   let result = null;
   try {
-    result = await get(path(key), { access: ACCESS });
+    // useCache: false lê da origem: a gravação feita um instante antes já aparece
+    result = await get(path(key), { access: ACCESS, useCache: false });
   } catch (error) {
     if (/not.?found/i.test(String(error && (error.name || error.message)))) return { value: null, etag: null };
     throw error;
@@ -159,12 +154,12 @@ export async function blobDebug(key) {
   const host = storeHost();
   const out = { tokenPrefix: String(process.env.BLOB_READ_WRITE_TOKEN || '').slice(0, 15), host: Boolean(host) };
   if (host) {
-    const res = await fetch(`https://${host}/${path(key)}?v=${Date.now()}`, { headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }, cache: 'no-store' });
+    const res = await fetch(`https://${host}/${path(key)}?cache=0`, { headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }, cache: 'no-store' });
     out.fresh = { status: res.status, cache: res.headers.get('x-vercel-cache'), age: res.headers.get('age'), body: (await res.text()).slice(0, 60) };
   }
   try {
     const { get } = await blob();
-    const r = await get(path(key), { access: ACCESS });
+    const r = await get(path(key), { access: ACCESS, useCache: false });
     out.sdk = r ? { body: (await new Response(r.stream).text()).slice(0, 60), url: r.blob && r.blob.url ? new URL(r.blob.url).host.split('.').slice(1).join('.') : null } : null;
   } catch (e) {
     out.sdkError = String(e && e.message);
