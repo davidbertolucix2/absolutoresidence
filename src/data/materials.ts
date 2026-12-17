@@ -110,6 +110,11 @@ export type ObraUpdate = { date: string; title: string; text: string; url?: stri
 
 export const OBRA_UPDATES: ObraUpdate[] = [
   {
+    date: '2026-12-11',
+    title: 'Tabela de vendas 12/2026',
+    text: 'Nova tabela publicada: preços atualizados, unidade 606 vendida e box para moto a R$ 42 mil. Já está em Unidades.',
+  },
+  {
     date: '2026-11-04',
     title: 'Tabela de vendas 11/2026',
     text: 'Nova tabela publicada. Valores e disponibilidade já estão em Unidades.',
