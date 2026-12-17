@@ -3,6 +3,7 @@
 // 2) Senão, Vercel Blob privado (BLOB_READ_WRITE_TOKEN, plano gratuito da Vercel): cada chave
 //    vira um arquivo JSON e os comandos usados pelo sistema são emulados (ver blob-kv.js).
 import { blobCommand } from './blob-kv.js';
+import { sessionOf } from './session.js';
 
 export const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 export const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -44,6 +45,11 @@ export function readBody(req) {
   return {};
 }
 
-export const isAdmin = (req) => Boolean(ADMIN_KEY) && req.headers['x-admin-key'] === ADMIN_KEY;
+// Gestão: senha geral do CRM (x-admin-key) ou login Google de quem tem papel "gestao" aprovado.
+export const isAdmin = (req) => {
+  if (ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY) return true;
+  const s = sessionOf(req);
+  return Boolean(s && s.role === 'gestao' && s.status === 'aprovado');
+};
 export const nowIso = () => new Date().toISOString();
 export const CRM_HASH = 'yes:crm:proposals';

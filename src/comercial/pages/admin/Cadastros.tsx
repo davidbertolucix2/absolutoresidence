@@ -4,6 +4,7 @@ import { useStore } from '../../store';
 import { ADMIN_REP_ID } from '../../auth';
 import { formatBRL } from '../../../data/units';
 import { closedVolume } from '../../commission';
+import { AcessosGoogle } from './AcessosGoogle';
 
 export function AdminCadastros() {
   const { data, setRepStatus } = useStore();
@@ -18,8 +19,10 @@ export function AdminCadastros() {
       <p className="ov-kicker">Cadastro aberto</p>
       <h1 className="ov-serif mt-2 text-4xl">Corretores</h1>
       <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
-        Qualquer corretor pode criar a conta em /entrar e já começa aprovado. Bloqueie quem não deve vender o empreendimento.
+        Cada corretor entra com a própria conta Google e aparece aqui para a YES aprovar. Bloqueie quem não deve vender o empreendimento.
       </p>
+      <AcessosGoogle />
+      <p className="ov-kicker mt-10">Cadastros antigos (usuário e senha, só neste aparelho)</p>
       <ul className="mt-8 space-y-2">
         {reps.length === 0 ? <li className="text-sm text-[color:var(--ov-muted)]">Nenhum corretor cadastrado neste navegador.</li> : null}
         {reps.map((rep) => {

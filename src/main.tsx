@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { applyLiveTable } from './data/units';
+import { loadAuthConfig } from './comercial/googleAuth';
+import { setDemoMode } from './comercial/auth';
 import './styles.css';
 
 const pixel = (import.meta.env.VITE_META_PIXEL_ID as string | undefined)?.trim();
@@ -40,4 +42,9 @@ async function loadLiveTable() {
   }
 }
 
-loadLiveTable().finally(() => createRoot(document.getElementById('root')!).render(<App />));
+// Login com Google configurado → acaba o modo demonstração (cada um entra com a própria conta).
+async function loadAuth() {
+  setDemoMode(!(await loadAuthConfig()));
+}
+
+Promise.allSettled([loadLiveTable(), loadAuth()]).finally(() => createRoot(document.getElementById('root')!).render(<App />));

@@ -10,8 +10,12 @@ const SESSION_KEY = 'absoluto-comercial-session';
 export type StoredSession = { repId: string; email: string; name: string; staff: boolean };
 
 // MODO DEMONSTRAÇÃO: entra direto (sem login) com acesso à gestão e à área do corretor.
-// Para voltar a exigir login, troque para false.
-export const DEMO_MODE = true;
+// Desliga sozinho quando o login com Google está configurado (GOOGLE_CLIENT_ID na Vercel):
+// aí cada corretor e cada pessoa da YES entra com a própria conta Google.
+export let DEMO_MODE = true;
+export function setDemoMode(on: boolean) {
+  DEMO_MODE = on;
+}
 export const DEMO_SESSION: StoredSession = { repId: ADMIN_REP_ID, email: AUTH_EMAIL, name: AUTH_NAME, staff: true };
 
 export function isAdminLogin(user: string, pass: string): boolean {

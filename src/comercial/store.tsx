@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { setAuthToken, type AuthUser } from './googleAuth';
 import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminLogin, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
 import { computeFlow, migrateFlow, normalizeFlow, type FlowInput, type LegacyFlowInput } from '../data/payment';
@@ -138,6 +139,8 @@ type StoreApi = {
   signup: (input: SignupInput) => Promise<string | null>;
   login: (user: string, pass: string) => Promise<string | null>;
   logout: () => void;
+  /** Login com Google: cria/atualiza o corretor local a partir do cadastro central. */
+  loginGoogle: (user: AuthUser, token: string) => void;
   updateRep: (id: string, patch: Partial<RepProfile>) => void;
   setRepStatus: (id: string, status: RepProfile['status'], note?: string) => void;
   saveCompany: (company: CompanyInfo) => void;
@@ -263,6 +266,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         startSession({ repId: rep.id, email: mail, name: rep.fullName, staff: false });
         return null;
       },
+      loginGoogle: (user, token) => {
+        setAuthToken(token);
+        const repId = `rep-g-${user.email.replace(/[^a-z0-9]/gi, '-')}`;
+        const now = new Date().toISOString();
+        const status: RepProfile['status'] = user.status === 'aprovado' ? 'aprovado' : user.status === 'bloqueado' ? 'recusado' : 'pendente';
+        commit((prev) => {
+          const existing = prev.reps.find((r) => r.id === repId);
+          const base = existing ?? { ...blankRep(now), id: repId, email: user.email, commercialEmail: user.commercialEmail || user.email };
+          const rep: RepProfile = {
+            ...base,
+            fullName: user.fullName || user.name || base.fullName,
+            phone: user.phone || base.phone,
+            creci: user.creci || base.creci,
+            cpf: user.cpf || base.cpf,
+            status,
+            approvedAt: status === 'aprovado' ? base.approvedAt ?? now : null,
+          };
+          return { ...prev, reps: existing ? prev.reps.map((r) => (r.id === repId ? rep : r)) : [...prev.reps, rep] };
+        });
+        startSession({ repId, email: user.email, name: user.fullName || user.name, staff: user.role === 'gestao' && user.status === 'aprovado' });
+      },
       logout: () => {
         if (DEMO_MODE) {
           // na demonstração o acesso fica sempre aberto: "Sair" só volta ao site
@@ -270,6 +294,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return;
         }
         clearSession();
+        setAuthToken(null);
         setData((prev) => ({ ...prev, session: null }));
       },
       updateRep: (id, patch) =>

@@ -1,9 +1,11 @@
 // Ponte entre o navegador e o CRM central (api/crm.js). Se a API não estiver configurada,
 // tudo continua funcionando no navegador e a tela avisa que a proposta ficou só local.
+import { getAuthToken } from './googleAuth';
 import type { Activity, Client, ContractRecord, CrmStage, PixStatus, RepProfile } from './types';
 
 export type CrmEntry = { record: ContractRecord; client: Client | null; rep: Pick<RepProfile, 'id' | 'fullName' | 'email' | 'phone' | 'creci'> | null };
 export type RemoteStatus = { deleted?: boolean; stage: CrmStage; status: ContractRecord['status']; pix: PixStatus; lostReason: string; commissionStatus: ContractRecord['commissionStatus'] };
+
 
 const ENDPOINT = '/api/crm';
 const KEY_STORAGE = 'yes-crm-admin-key';
@@ -27,7 +29,7 @@ async function call<T>(method: string, query = '', body?: unknown, admin = false
   try {
     const response = await fetch(url ?? `${ENDPOINT}${query}`, {
       method,
-      headers: { 'Content-Type': 'application/json', ...(admin ? { 'x-admin-key': getAdminKey() } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {}), ...(admin && getAdminKey() ? { 'x-admin-key': getAdminKey() } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await response.text();

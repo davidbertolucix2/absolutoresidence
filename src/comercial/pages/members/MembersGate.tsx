@@ -4,6 +4,10 @@ import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, S
 import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
+import { authApi, getAuthToken } from '../../googleAuth';
+import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
+import { useState } from 'react';
+import { BRAND } from '../../../data/developments';
 
 const NAV = [
   { to: '/membros', label: 'Início', icon: LayoutDashboard, end: true },
@@ -16,13 +20,91 @@ const NAV = [
 ];
 
 export function MembersGate() {
-  const { session, currentRep } = useStore();
+  const { session, currentRep, loginGoogle, logout } = useStore();
   const location = useLocation();
   usePwaArea('membros');
+  // login Google: atualiza aprovação/bloqueio feitos pela gestão desde o último acesso
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    void authApi.me().then((r) => {
+      if (r && 'expired' in r) logout();
+      else if (r) loginGoogle(r.user, r.token);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (!session || !currentRep) {
     return <Navigate to="/membros/entrar" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
+  if (currentRep.status !== 'aprovado' && !session.staff) return <PendingAccess />;
   return <MembersLayout />;
+}
+
+/** Corretor que entrou com Google e ainda não foi aprovado (ou foi bloqueado) pela YES. */
+function PendingAccess() {
+  const { currentRep, loginGoogle, logout } = useStore();
+  const [phone, setPhone] = useState(currentRep?.phone ?? '');
+  const [creci, setCreci] = useState(currentRep?.creci ?? '');
+  const [fullName, setFullName] = useState(currentRep?.fullName ?? '');
+  const [msg, setMsg] = useState('');
+  const blocked = currentRep?.status === 'recusado';
+  const save = async () => {
+    const r = await authApi.profile({ fullName, phone, creci });
+    if (r.ok) {
+      loginGoogle(r.data.user, r.data.token);
+      setMsg('Dados enviados. Assim que a YES aprovar, o acesso libera.');
+    } else setMsg(r.error);
+  };
+  const check = async () => {
+    const r = await authApi.me();
+    if (r && !('expired' in r)) {
+      loginGoogle(r.user, r.token);
+      setMsg(r.user.status === 'aprovado' ? '' : 'Ainda aguardando aprovação.');
+    }
+  };
+  return (
+    <div className="grid min-h-dvh place-items-center px-5 py-10">
+      <div className="ov-card w-full max-w-md space-y-4 p-7">
+        <YesWordmark sub="Corretores" />
+        <h1 className="ov-serif text-3xl">{blocked ? 'Acesso bloqueado' : 'Cadastro em análise'}</h1>
+        <p className="text-sm text-[color:var(--ov-muted)]">
+          {blocked
+            ? 'A YES bloqueou este acesso. Fale com o comercial se for um engano.'
+            : `Olá${currentRep?.fullName ? `, ${currentRep.fullName.split(' ')[0]}` : ''}! Recebemos seu acesso (${currentRep?.email}). Complete os dados abaixo; a YES aprova e você já pode vender.`}
+        </p>
+        {!blocked ? (
+          <div className="space-y-3">
+            <label className="block">
+              <span className={labelClass}>Nome completo</span>
+              <input className={fieldClass} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            </label>
+            <label className="block">
+              <span className={labelClass}>WhatsApp</span>
+              <input className={fieldClass} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
+            </label>
+            <label className="block">
+              <span className={labelClass}>CRECI</span>
+              <input className={fieldClass} value={creci} onChange={(e) => setCreci(e.target.value)} placeholder="00000-F/SC" />
+            </label>
+            <button type="button" className={`${primaryBtn} w-full`} onClick={() => void save()}>
+              Enviar dados
+            </button>
+            <button type="button" className={`${secondaryBtn} w-full`} onClick={() => void check()}>
+              Já fui aprovado? Verificar
+            </button>
+          </div>
+        ) : null}
+        {msg ? <p className="text-sm text-[color:var(--ov-gold-2)]">{msg}</p> : null}
+        <div className="flex justify-between text-xs">
+          <a href={`https://wa.me/${BRAND.whatsapp}`} target="_blank" rel="noreferrer" className="text-[color:var(--ov-gold)]">
+            Falar com o comercial
+          </a>
+          <button type="button" onClick={logout} className="text-[color:var(--ov-muted)]">
+            Sair
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function MembersLayout() {
