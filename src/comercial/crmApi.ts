@@ -3,7 +3,7 @@
 import type { Activity, Client, ContractRecord, CrmStage, PixStatus, RepProfile } from './types';
 
 export type CrmEntry = { record: ContractRecord; client: Client | null; rep: Pick<RepProfile, 'id' | 'fullName' | 'email' | 'phone' | 'creci'> | null };
-export type RemoteStatus = { stage: CrmStage; status: ContractRecord['status']; pix: PixStatus; lostReason: string; commissionStatus: ContractRecord['commissionStatus'] };
+export type RemoteStatus = { deleted?: boolean; stage: CrmStage; status: ContractRecord['status']; pix: PixStatus; lostReason: string; commissionStatus: ContractRecord['commissionStatus'] };
 
 const ENDPOINT = '/api/crm';
 const KEY_STORAGE = 'yes-crm-admin-key';
@@ -49,6 +49,8 @@ export function publicRep(rep: RepProfile): CrmEntry['rep'] {
   return { id: rep.id, fullName: rep.fullName, email: rep.email, phone: rep.phone, creci: rep.creci };
 }
 
+export type DriveSync = { file?: string; checkedAt?: string; syncedAt?: string; units?: number; changes?: number; warnings?: string[]; error?: string | null; paused?: boolean };
+
 export const crmApi = {
   submit: (entry: CrmEntry) => call<{ entry: CrmEntry }>('POST', '', { entry }),
   statuses: (ids: string[]) => call<{ statuses: Record<string, RemoteStatus> }>('GET', `?ids=${encodeURIComponent(ids.join(','))}`),
@@ -57,11 +59,13 @@ export const crmApi = {
   signStatus: (id: string) => call<{ status: string; entry: CrmEntry }>('GET', '', undefined, true, `/api/sign?action=status&id=${encodeURIComponent(id)}`),
   signDownloadUrl: (id: string) => `/api/sign?action=download&id=${encodeURIComponent(id)}&key=${encodeURIComponent(getAdminKey())}`,
   table: (dev: string, fresh = false) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>('GET', '', undefined, false, `/api/tables?dev=${dev}${fresh ? `&fresh=${Date.now()}` : ''}`),
-  tableLog: (dev: string) => call<{ log: { at: string; by: string; text: string }[]; config: { autoEnabled: boolean; autoPct: number; cub: number | null; cubDate: string | null; lastRun: string | null } }>('GET', '', undefined, true, `/api/tables?dev=${dev}&log=1`),
+  tableLog: (dev: string) => call<{ log: { at: string; by: string; text: string }[]; config: { autoEnabled: boolean; autoPct: number; cub: number | null; cubDate: string | null; lastRun: string | null }; drive?: DriveSync }>('GET', '', undefined, true, `/api/tables?dev=${dev}&log=1`),
   tablePost: (body: unknown) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string; log?: { text: string } }>('POST', '', body, true, '/api/tables'),
   reserved: () => call<{ units: Record<string, string> }>('GET', '?reserved=1'),
   list: () => call<{ entries: CrmEntry[] }>('GET', '', undefined, true),
   patch: (id: string, patch: Partial<ContractRecord>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch, note }, true),
   patchClient: (id: string, client: Partial<Client>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch: {}, note, client }, true),
   remove: (id: string) => call<{ ok: true }>('DELETE', `?id=${encodeURIComponent(id)}`, undefined, true),
+  removeMany: (ids: string[]) => call<{ ok: true; removed: number }>('DELETE', '', { ids }, true),
+  removeAll: () => call<{ ok: true; removed: number }>('DELETE', '', { all: true, confirm: 'APAGAR' }, true),
 };

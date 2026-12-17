@@ -3,14 +3,15 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { fieldClass, labelClass, primaryBtn, Wordmark } from '../chrome';
 import { formatPhone } from '../format';
 import { useStore } from '../store';
+import { InstallAppButton, usePwaArea, type AppArea } from '../pwa';
 import { getUnit, KIND_LABEL } from '../../data/units';
 
-export function LoginPage() {
+export function LoginPage({ area }: { area?: AppArea } = {}) {
   const { session, login, signup } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
-  const from = (location.state as { from?: string } | null)?.from || params.get('next') || '/membros';
+  const from = (location.state as { from?: string } | null)?.from || params.get('next') || (area === 'admin' ? '/admin' : '/membros');
   const unitId = new URLSearchParams(from.split('?')[1] ?? '').get('unidade');
   const unit = getUnit(unitId);
   const [mode, setMode] = useState<'entrar' | 'cadastro'>(params.get('modo') === 'cadastro' || unit ? 'cadastro' : 'entrar');
@@ -23,8 +24,10 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    document.title = 'Área do corretor — Absoluto Residence';
-  }, []);
+    document.title = area === 'admin' ? 'Gestão — YES Construtora' : 'Área do corretor — YES Construtora';
+  }, [area]);
+  // dentro do app instalado a tela de login fica no escopo da área (o site continua fora)
+  usePwaAreaIf(area);
 
   if (session) return <Navigate to={from} replace />;
 
@@ -46,8 +49,9 @@ export function LoginPage() {
     <div className="ab-auth">
       <div className="ab-auth-photo" aria-hidden="true" />
       <div className="relative z-10 grid min-h-dvh place-items-center px-5 py-10">
+        {area ? <InstallAppButton area={area} className="mb-4" /> : null}
         <form className="ov-card ab-glass w-full max-w-md p-7 sm:p-8" onSubmit={submit}>
-          <Link to="/" aria-label="Voltar ao site" className="inline-block">
+          <Link to={area ? `/${area}` : '/'} aria-label="Início" className="inline-block">
             <Wordmark />
           </Link>
           <p className="ov-kicker mt-7 !flex">Área do corretor</p>
@@ -131,4 +135,8 @@ export function LoginPage() {
       </div>
     </div>
   );
+}
+
+function usePwaAreaIf(area?: AppArea) {
+  usePwaArea(area ?? 'membros', Boolean(area));
 }

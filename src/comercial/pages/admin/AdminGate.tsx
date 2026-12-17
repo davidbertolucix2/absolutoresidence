@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
-import { Building2, ClipboardCheck, FileText, LayoutDashboard, LogOut, Sheet, Wallet } from 'lucide-react';
+import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, Sheet, Wallet } from 'lucide-react';
 import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
+import { InstallAppButton, usePwaArea } from '../../pwa';
 
 const NAV = [
   { to: '/admin', label: 'Painel', icon: LayoutDashboard, end: true },
@@ -11,6 +12,7 @@ const NAV = [
   { to: '/admin/cadastros', label: 'Corretores', icon: ClipboardCheck },
   { to: '/admin/comissoes', label: 'Comissões', icon: Wallet },
   { to: '/admin/empresa', label: 'Empresa', icon: Building2 },
+  { to: '/admin/testes', label: 'Dados de teste', icon: Eraser },
 ];
 
 export function AdminGate() {
@@ -20,8 +22,9 @@ export function AdminGate() {
   useEffect(() => {
     document.title = 'Gestão comercial — YES Construtora';
   }, []);
+  usePwaArea('admin');
 
-  if (!session) return <Navigate to="/entrar" replace state={{ from: '/admin' }} />;
+  if (!session) return <Navigate to="/admin/entrar" replace state={{ from: '/admin' }} />;
   if (!isStaff) {
     return (
       <div className="grid min-h-dvh place-items-center px-5">
@@ -30,7 +33,7 @@ export function AdminGate() {
           <h1 className="ov-serif mt-6 text-3xl">Sem acesso</h1>
           <p className="mt-3 text-sm text-[color:var(--ov-muted)]">O painel da gestão é só para a conta administradora.</p>
           <div className="mt-6 flex gap-3">
-            <Link to="/" className={primaryBtn}>
+            <Link to="/membros" className={primaryBtn}>
               Voltar
             </Link>
             <button type="button" className={secondaryBtn} onClick={logout}>
@@ -47,9 +50,10 @@ export function AdminGate() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
       <aside className="print:hidden flex flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <Link to="/" className="px-2">
+        <Link to="/admin" className="px-2">
           <YesWordmark sub="Gestão" />
         </Link>
+        <InstallAppButton area="admin" className="mx-2 mt-4" />
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{session.name}</p>
         <p className="px-2 text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-gold)]">Gestão</p>
         <nav className="mt-6 flex-1 space-y-1">

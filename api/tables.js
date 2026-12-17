@@ -7,8 +7,22 @@
 //        { dev, action: 'cub', cub }          novo CUB/SC → reajusta pela variação sobre o CUB anterior
 //        { dev, action: 'import', rows: [{ id, status, price }] }   planilha da construtora (CSV)
 //        { action: 'config', autoEnabled, autoPct }                 valorização automática mensal
+//        { dev, action: 'drive-sync' }                              ler agora a tabela do Drive
+//        { action: 'drive-pause', paused }                          pausar/retomar a leitura automática do Drive
+// A tabela do Drive é conferida sozinha a cada 15 minutos (quando alguém abre o site/CRM) e todo dia pelo cron.
 import { hasRedis, isAdmin, readBody } from './_lib/redis.js';
 import { STATUSES, applyPct, getConfig, getLog, getTable, saveConfig, saveTable } from './_lib/tables.js';
+import { getSyncState, syncFromDrive, syncIfStale } from './_lib/drive-sync.js';
+
+/** Confere o Drive sem atrasar demais a resposta (no máximo 8 s; se passar, segue com a tabela atual). */
+async function quickSync(dev) {
+  if (dev !== 'absoluto') return;
+  try {
+    await Promise.race([syncIfStale(dev), new Promise((resolve) => setTimeout(resolve, 8000))]);
+  } catch {
+    /* a tabela atual continua valendo; o erro aparece no estado da sincronização */
+  }
+}
 
 const DEVS = ['absoluto', 'prime'];
 const brl = (v) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
@@ -31,9 +45,10 @@ export default async function handler(req, res) {
           res.status(401).json({ error: 'Senha do CRM incorreta.' });
           return;
         }
-        res.status(200).json({ ok: true, log: await getLog(dev), config: await getConfig() });
+        res.status(200).json({ ok: true, log: await getLog(dev), config: await getConfig(), drive: await getSyncState() });
         return;
       }
+      await quickSync(dev);
       const [table, config] = await Promise.all([getTable(dev), getConfig()]);
       // site e área do corretor: cache de 1 min na Vercel (poucas leituras no banco gratuito); a gestão pede &fresh
       if (!req.query.fresh) res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
@@ -53,6 +68,18 @@ export default async function handler(req, res) {
     const body = readBody(req);
     const config = await getConfig();
 
+    if (body.action === 'drive-sync') {
+      const result = await syncFromDrive(String(body.dev || 'absoluto'), { force: true });
+      res.status(result.ok ? 200 : 422).json({ ...result, drive: await getSyncState() });
+      return;
+    }
+    if (body.action === 'drive-pause') {
+      const state = await getSyncState();
+      const { redis: r } = await import('./_lib/redis.js');
+      await r(['SET', 'yes:tables:drive-sync', JSON.stringify({ ...state, paused: Boolean(body.paused) })]);
+      res.status(200).json({ ok: true, drive: { ...state, paused: Boolean(body.paused) } });
+      return;
+    }
     if (body.action === 'config') {
       const next = { ...config, autoEnabled: Boolean(body.autoEnabled), autoPct: Number(body.autoPct) || 0 };
       await saveConfig(next);
@@ -74,7 +101,10 @@ export default async function handler(req, res) {
       for (const [id, change] of Object.entries(changes)) {
         const row = table.units[id] || (table.units[id] = { status: 'disponivel', price: null });
         const before = `${row.status} ${row.price != null ? brl(row.price) : '—'}`;
-        if (change.status && STATUSES.includes(change.status)) row.status = change.status;
+        if (change.status && STATUSES.includes(change.status)) {
+          if (row.status !== change.status) delete row.crmAt; // decisão manual da gestão vale sobre a do CRM
+          row.status = change.status;
+        }
         if (change.price !== undefined && change.price !== null && change.price !== '') {
           const price = Number(change.price);
           if (Number.isFinite(price) && price > 0) row.price = Math.round(price);
