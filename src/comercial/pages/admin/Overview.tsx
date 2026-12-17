@@ -30,7 +30,7 @@ export function AdminOverview() {
         setOnline((o) => ({ ...o, crm: true }));
       }
     });
-    crmApi.table('absoluto').then((res) => {
+    crmApi.table('absoluto', true).then((res) => {
       if (res.ok) {
         applyLiveTable({ units: res.data.units as Record<string, { status: UnitStatus; price: number | null }>, updatedAt: res.data.updatedAt, cub: res.data.cub });
         setOnline((o) => ({ ...o, table: true }));

@@ -16,7 +16,7 @@ const brl = (v) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!hasRedis()) {
-    res.status(501).json({ error: 'Tabela ao vivo sem banco: configure KV_REST_API_URL e KV_REST_API_TOKEN na Vercel.' });
+    res.status(501).json({ error: 'Tabela ao vivo sem banco: conecte o Vercel Blob (BLOB_READ_WRITE_TOKEN) ou o Upstash na Vercel.' });
     return;
   }
   try {
@@ -35,6 +35,8 @@ export default async function handler(req, res) {
         return;
       }
       const [table, config] = await Promise.all([getTable(dev), getConfig()]);
+      // site e área do corretor: cache de 1 min na Vercel (poucas leituras no banco gratuito); a gestão pede &fresh
+      if (!req.query.fresh) res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
       res.status(200).json({ ok: true, units: table.units, updatedAt: table.updatedAt, source: table.source || null, cub: config.cub, autoEnabled: config.autoEnabled, autoPct: config.autoPct });
       return;
     }
@@ -80,7 +82,8 @@ export default async function handler(req, res) {
         const after = `${row.status} ${row.price != null ? brl(row.price) : '—'}`;
         if (before !== after) lines.push(`${id}: ${before} → ${after}`);
       }
-      log = { by: 'gestão', text: `${body.action === 'import' ? 'Importação de planilha' : 'Edição manual'}: ${lines.length} unidade(s). ${lines.slice(0, 12).join('; ')}${lines.length > 12 ? '…' : ''}` };
+      if (body.action === 'import' && body.source) table.source = String(body.source).slice(0, 120);
+      log = { by: 'gestão', text: `${body.action === 'import' ? `Tabela nova${body.source ? ` (${String(body.source).slice(0, 80)})` : ''}` : 'Edição manual'}: ${lines.length} unidade(s). ${lines.slice(0, 12).join('; ')}${lines.length > 12 ? '…' : ''}` };
     } else if (body.action === 'reajuste') {
       const pct = Number(body.pct);
       if (!Number.isFinite(pct) || Math.abs(pct) > 50) {

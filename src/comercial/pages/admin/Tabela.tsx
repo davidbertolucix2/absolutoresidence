@@ -3,6 +3,7 @@ import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
 import { crmApi, getAdminKey, setAdminKey } from '../../crmApi';
 import { applyLiveTable, FLOORS, formatBRL, KIND_SHORT, UNITS, type UnitStatus } from '../../../data/units';
 import { MoneyField, parseMoney } from '../../MoneyField';
+import { parseTableText, readTableFile, type ImportRow } from '../../tableImport';
 
 type Row = { status: UnitStatus; price: number | null };
 type Log = { at: string; by: string; text: string };
@@ -10,20 +11,8 @@ const TONE: Record<UnitStatus, string> = { disponivel: '#79d2ad', reservado: '#e
 const LABEL: Record<UnitStatus, string> = { disponivel: 'Disponível', reservado: 'Reservado', vendido: 'Vendido' };
 
 /** Converte a planilha da construtora (CSV/TSV: unidade; situação; preço) em linhas — leitura mecânica, sem IA. */
-export function parseTableCsv(text: string): { id: string; status?: UnitStatus; price?: number }[] {
-  const rows: { id: string; status?: UnitStatus; price?: number }[] = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    const cells = line.split(/[;\t]|,(?=\s*[A-Za-zÀ-ú"])/).map((c) => c.replace(/^"|"$/g, '').trim());
-    const id = (cells[0] || '').replace(/\D/g, '');
-    if (!id || id.length < 3) continue; // cabeçalho ou linha sem unidade
-    const st = (cells[1] || '').toLowerCase();
-    const status: UnitStatus | undefined = /vend/.test(st) ? 'vendido' : /reserv/.test(st) ? 'reservado' : /disp|livre|venda/.test(st) ? 'disponivel' : undefined;
-    const price = cells[2] ? parseMoney(cells[2]) : undefined;
-    rows.push({ id, status, price: price && price > 0 ? price : undefined });
-  }
-  return rows;
+export function parseTableCsv(text: string): ImportRow[] {
+  return parseTableText(text);
 }
 
 export function AdminTabela() {
@@ -40,6 +29,11 @@ export function AdminTabela() {
   const [cub, setCub] = useState('');
   const [autoPct, setAutoPct] = useState('');
   const [csv, setCsv] = useState('');
+  const [fileName, setFileName] = useState('');
+  const [fileRows, setFileRows] = useState<ImportRow[] | null>(null);
+  const [reading, setReading] = useState(false);
+  const [missingSold, setMissingSold] = useState(false);
+  const [source, setSource] = useState('');
   const [keyInput, setKeyInput] = useState(getAdminKey());
 
   useEffect(() => {
@@ -47,7 +41,7 @@ export function AdminTabela() {
   }, []);
 
   const load = useCallback(async () => {
-    const res = await crmApi.table('absoluto');
+    const res = await crmApi.table('absoluto', true);
     if (!res.ok) {
       setState('offline');
       setMsg(res.error);
@@ -105,7 +99,43 @@ export function AdminTabela() {
     a.click();
   };
 
-  const csvRows = csv ? parseTableCsv(csv) : [];
+  const knownIds = useMemo(() => new Set(UNITS.map((u) => u.id)), []);
+  const csvRows = csv ? parseTableText(csv, knownIds) : [];
+  const pending: ImportRow[] = fileRows ?? csvRows;
+  // Unidades que não aparecem no arquivo: a construtora costuma tirar da tabela as vendidas.
+  const missing = UNITS.filter((u) => !pending.some((r) => r.id === u.id) && units[u.id]?.status !== 'vendido').map((u) => u.id);
+  const finalRows: ImportRow[] = missingSold ? [...pending, ...missing.map((id) => ({ id, status: 'vendido' as UnitStatus }))] : pending;
+  const diff = finalRows
+    .map((r) => {
+      const cur = units[r.id];
+      const status = r.status ?? cur?.status;
+      const price = r.price ?? cur?.price ?? null;
+      return { ...r, before: cur, status, priceAfter: price, changed: !cur || cur.status !== status || (r.price != null && cur.price !== r.price) };
+    })
+    .filter((r) => r.changed);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setReading(true);
+    setMsg('');
+    setFileName(f.name);
+    setSource(`Tabela ${f.name.replace(/\.[a-z0-9]+$/i, '')}`);
+    try {
+      const out = await readTableFile(f, knownIds);
+      setFileRows(out.rows);
+      if (!out.rows.length) setMsg('Não achei unidades no arquivo. Confira se é a tabela do Absoluto ou envie em Excel/CSV.');
+    } catch (e) {
+      setFileRows(null);
+      setMsg(`Não consegui ler o arquivo: ${(e as Error).message}`);
+    } finally {
+      setReading(false);
+    }
+  };
+  const clearImport = () => {
+    setCsv('');
+    setFileRows(null);
+    setFileName('');
+    setMissingSold(false);
+  };
 
   return (
     <div>
@@ -257,21 +287,66 @@ export function AdminTabela() {
           </section>
 
           <section className="ov-card space-y-3 p-5">
-            <p className="ov-serif text-xl">Importar planilha da construtora</p>
-            <p className="text-xs text-[color:var(--ov-muted)]">Cole ou envie um CSV com as colunas: unidade; situação (disponível/reservado/vendido); preço. Linhas sem unidade são ignoradas.</p>
-            <input
-              type="file"
-              accept=".csv,.txt,.tsv"
-              className="text-xs"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (f) setCsv(await f.text());
-              }}
-            />
-            <textarea className={`${fieldClass} min-h-24 font-mono text-xs`} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={'601;disponivel;674000\n602;vendido;\n603;reservado;480000'} />
-            <button type="button" className={secondaryBtn} disabled={!csvRows.length} onClick={() => post({ action: 'import', rows: csvRows }, 'Planilha importada.').then((ok) => ok && setCsv(''))}>
-              Importar {csvRows.length ? `${csvRows.length} linha(s)` : ''}
-            </button>
+            <p className="ov-serif text-xl">Subir tabela nova</p>
+            <p className="text-xs text-[color:var(--ov-muted)]">
+              Envie a tabela da construtora em <b>PDF, Excel ou CSV</b>. O sistema lê unidade, situação e preço de cada linha, mostra o que vai mudar e só grava quando você
+              confirmar. A tabela nova substitui a anterior no site, na área do corretor e no CRM.
+            </p>
+            <label className={`${primaryBtn} inline-flex cursor-pointer items-center gap-2`}>
+              {reading ? 'Lendo…' : 'Escolher arquivo'}
+              <input type="file" accept=".pdf,.xlsx,.xls,.ods,.csv,.txt,.tsv" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
+            </label>
+            {fileName ? <p className="text-xs">Arquivo: {fileName}</p> : null}
+            {!fileRows ? (
+              <details className="text-xs">
+                <summary className="cursor-pointer text-[color:var(--ov-muted)]">ou colar as linhas</summary>
+                <textarea className={`${fieldClass} mt-2 min-h-24 font-mono text-xs`} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={'601;disponivel;674000\n602;vendido;\n603;reservado;480000'} />
+              </details>
+            ) : null}
+            {pending.length ? (
+              <div className="space-y-3 rounded-xl border border-[color:var(--ov-line)] p-3">
+                <p className="text-sm">
+                  <b>{pending.length}</b> unidade(s) lidas · <b>{diff.length}</b> mudança(s)
+                </p>
+                {missing.length ? (
+                  <label className="flex items-start gap-2 text-xs">
+                    <input type="checkbox" checked={missingSold} onChange={(e) => setMissingSold(e.target.checked)} />
+                    <span>
+                      {missing.length} unidade(s) não aparecem no arquivo ({missing.slice(0, 10).join(', ')}
+                      {missing.length > 10 ? '…' : ''}). Marcar como <b>vendidas</b>.
+                    </span>
+                  </label>
+                ) : null}
+                <ul className="max-h-56 space-y-1 overflow-y-auto text-xs">
+                  {diff.length === 0 ? <li className="text-[color:var(--ov-muted)]">Nada muda em relação à tabela atual.</li> : null}
+                  {diff.map((r) => (
+                    <li key={r.id} className="flex justify-between gap-2 border-b border-[color:var(--ov-line)] pb-1">
+                      <b>{r.id}</b>
+                      <span className="text-right text-[color:var(--ov-muted)]">
+                        {r.before ? `${LABEL[r.before.status]} ${r.before.price ? formatBRL(r.before.price) : '—'}` : 'nova'} →{' '}
+                        <span className="text-[color:var(--ov-cream)]">
+                          {r.status ? LABEL[r.status] : '?'} {r.priceAfter ? formatBRL(r.priceAfter) : '—'}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <input className={`${fieldClass} !py-2 text-xs`} value={source} onChange={(e) => setSource(e.target.value)} placeholder="Nome da tabela (ex.: Tabela dezembro/2026)" />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={primaryBtn}
+                    disabled={!diff.length}
+                    onClick={() => post({ action: 'import', rows: finalRows, source: source.trim() || undefined }, 'Tabela nova importada.').then((ok) => ok && clearImport())}
+                  >
+                    Confirmar e substituir
+                  </button>
+                  <button type="button" className={secondaryBtn} onClick={clearImport}>
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </section>
         </div>
       </div>
