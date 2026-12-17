@@ -6,6 +6,8 @@ import { contractCommission } from '../../commission';
 import { useStore } from '../../store';
 import { crmApi, getAdminKey, setAdminKey } from '../../crmApi';
 import { SignPanel } from '../../SignPanel';
+import { ClientEditor } from '../../ClientEditor';
+import { Link } from 'react-router-dom';
 import { CRM_STAGES, PIX_LABEL, STAGE_LABEL, STAGE_TONE, STALE_DAYS } from '../../crm';
 import type { ContractRecord, CrmStage } from '../../types';
 import { formatBRL, unitPlan } from '../../../data/units';
@@ -162,6 +164,9 @@ export function AdminPropostas() {
             </button>
           ))}
           <input className={`${fieldClass} !w-64 !py-2`} placeholder="Buscar cliente, CPF, unidade, corretor" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Link to="/membros/propostas" className={`${primaryBtn} !py-2 text-xs`}>
+            + Nova proposta (equipe YES)
+          </Link>
           <div className="ml-auto flex gap-1 rounded-full bg-white/5 p-1">
             {(['funil', 'lista'] as const).map((v) => (
               <button key={v} type="button" onClick={() => setView(v)} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${view === v ? 'bg-[color:var(--ov-cream)] text-[#16120c]' : ''}`}>
@@ -343,6 +348,8 @@ export function AdminPropostas() {
               </div>
             </div>
           </section>
+
+          {openClient ? <ClientEditor key={`c-${open.id}`} recordId={open.id} client={openClient} by={data.session?.name ?? 'Gestão'} onEntry={(entry) => mergeRef.current([entry])} /> : null}
 
           <SignPanel key={open.id} doc={doc} onEntry={(entry) => mergeRef.current([entry])} />
 

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, FileText, FolderOpen, HardHat, Image, MessageCircle, Video } from 'lucide-react';
+import { Check, Copy, FileText, FolderOpen, HardHat, Image, MessageCircle, Video } from 'lucide-react';
+import { DriveBrowser, FileViewer, driveItemFromUrl, folderIdFromUrl, type DriveItem } from '../../DriveBrowser';
 import { primaryBtn, secondaryBtn } from '../../chrome';
 import {
   DEFAULT_COVERS,
   DRIVE_ROOT,
+  DRIVE_ROOT_ID,
   driveFolderUrl,
   MATERIAL_FOLDERS,
   MATERIAL_HIGHLIGHTS,
@@ -91,6 +93,20 @@ function CopyButton({ url }: { url: string }) {
 
 export function MembersMaterials() {
   const { folders, live } = useDriveFolders();
+  const [browse, setBrowse] = useState<{ id: string; name: string } | null>(null);
+  const [file, setFile] = useState<DriveItem | null>(null);
+  // Abre o link dentro do CRM: pasta no navegador de material, arquivo no visualizador.
+  const openLink = (url: string, title: string, type: 'video' | 'pdf' | 'imagem' = 'imagem') => {
+    const folderId = folderIdFromUrl(url);
+    if (folderId) {
+      setBrowse({ id: folderId, name: title });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const item = driveItemFromUrl(url, title, type);
+    if (item) setFile(item);
+    else window.open(url, '_blank', 'noopener');
+  };
   useEffect(() => {
     document.title = 'Material de divulgação — Área do corretor';
   }, []);
@@ -100,17 +116,24 @@ export function MembersMaterials() {
       <p className="ov-kicker">Para divulgar</p>
       <h1 className="ov-serif mt-2 text-4xl">Material de divulgação</h1>
       <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
-        Imagens, vídeos, plantas, posts e o andamento da obra, direto do Drive da YES Construtora. Tudo que for adicionado lá aparece aqui
-        automaticamente.
+        Imagens, vídeos, plantas, posts e o andamento da obra, direto do Drive da YES Construtora, abertos aqui mesmo. Toque num arquivo para ver em tela cheia e
+        compartilhar no WhatsApp, status, Instagram ou Facebook. Tudo que for adicionado no Drive aparece aqui automaticamente.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <a href={DRIVE_ROOT} target="_blank" rel="noreferrer" className={`${primaryBtn} inline-flex items-center gap-2`}>
-          <FolderOpen size={16} /> Abrir pasta completa no Drive
-        </a>
+        <button type="button" onClick={() => setBrowse({ id: DRIVE_ROOT_ID, name: 'Todo o material' })} className={`${primaryBtn} inline-flex items-center gap-2`}>
+          <FolderOpen size={16} /> Ver todo o material
+        </button>
         <a href={whatsappHref('Material de divulgação', DRIVE_ROOT)} target="_blank" rel="noreferrer" className={`${secondaryBtn} inline-flex items-center gap-2`}>
-          <MessageCircle size={16} /> Enviar pelo WhatsApp
+          <MessageCircle size={16} /> Enviar pasta pelo WhatsApp
         </a>
       </div>
+
+      {browse ? (
+        <div className="mt-8">
+          <DriveBrowser key={browse.id} rootId={browse.id} rootName={browse.name} onClose={() => setBrowse(null)} />
+        </div>
+      ) : null}
+      {file ? <FileViewer item={file} onClose={() => setFile(null)} /> : null}
 
       <div className="mt-12 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="ov-serif text-2xl">Pastas</h2>
@@ -119,7 +142,7 @@ export function MembersMaterials() {
       <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {folders.map((item) => (
           <article key={item.id} className="ov-card overflow-hidden">
-            <a href={item.url} target="_blank" rel="noreferrer" className="group block">
+            <button type="button" onClick={() => openLink(item.url, item.title)} className="group block w-full text-left">
               <div className="aspect-[16/9] overflow-hidden bg-black/20">
                 <img
                   src={item.cover}
@@ -140,11 +163,11 @@ export function MembersMaterials() {
                 </h3>
                 <p className="mt-2 text-sm text-[color:var(--ov-muted)]">{item.description}</p>
               </div>
-            </a>
+            </button>
             <div className="flex items-center justify-between gap-3 px-5 pb-5 pt-4">
-              <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--ov-gold)]">
-                Abrir <ExternalLink size={13} />
-              </a>
+              <button type="button" onClick={() => openLink(item.url, item.title)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--ov-gold)]">
+                <FolderOpen size={13} /> Abrir aqui
+              </button>
               <CopyButton url={item.url} />
             </div>
           </article>
@@ -163,9 +186,9 @@ export function MembersMaterials() {
                     <Icon size={18} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <a href={item.url} target="_blank" rel="noreferrer" className="font-semibold hover:underline">
+                    <button type="button" onClick={() => openLink(item.url, item.title, item.type)} className="text-left font-semibold hover:underline">
                       {item.title}
-                    </a>
+                    </button>
                     <p className="mt-1 text-sm text-[color:var(--ov-muted)]">{item.note}</p>
                     <div className="mt-2 flex flex-wrap gap-4">
                       <a
@@ -195,9 +218,9 @@ export function MembersMaterials() {
                 <p className="mt-1 font-semibold">{item.title}</p>
                 <p className="mt-1 text-sm text-[color:var(--ov-muted)]">{item.text}</p>
                 {item.url ? (
-                  <a href={item.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--ov-gold)]">
-                    Ver no Drive <ExternalLink size={13} />
-                  </a>
+                  <button type="button" onClick={() => openLink(item.url!, item.title)} className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--ov-gold)]">
+                    Ver fotos
+                  </button>
                 ) : null}
               </li>
             ))}

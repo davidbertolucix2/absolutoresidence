@@ -1,0 +1,20 @@
+// Diagnóstico do banco: GET /api/health  (com ?key=<senha do CRM>&test=1 grava e lê um registro de teste)
+import { ADMIN_KEY, backend, nowIso, redis } from './_lib/redis.js';
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const out = { backend: backend(), adminKey: Boolean(ADMIN_KEY), at: nowIso() };
+  if (req.query.test && ADMIN_KEY && req.query.key === ADMIN_KEY && out.backend !== 'none') {
+    try {
+      const stamp = nowIso();
+      const t0 = Date.now();
+      await redis(['SET', 'yes:health', stamp]);
+      const t1 = Date.now();
+      const back = await redis(['GET', 'yes:health']);
+      out.test = { ok: back === stamp, writeMs: t1 - t0, readMs: Date.now() - t1 };
+    } catch (error) {
+      out.test = { ok: false, error: String(error && error.message ? error.message : error) };
+    }
+  }
+  res.status(200).json(out);
+}

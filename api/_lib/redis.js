@@ -1,11 +1,20 @@
-// Acesso ao Upstash Redis / Vercel KV pelo protocolo REST (sem dependências).
+// Banco do CRM e das tabelas.
+// 1) Upstash Redis / Vercel KV (KV_REST_API_URL + KV_REST_API_TOKEN), se configurado.
+// 2) Senão, Vercel Blob privado (BLOB_READ_WRITE_TOKEN, plano gratuito da Vercel): cada chave
+//    vira um arquivo JSON e os comandos usados pelo sistema são emulados (ver blob-kv.js).
+import { blobCommand } from './blob-kv.js';
+
 export const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 export const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 export const ADMIN_KEY = process.env.CRM_ADMIN_KEY;
 
-export const hasRedis = () => Boolean(URL_ && TOKEN);
+const hasUpstash = () => Boolean(URL_ && TOKEN);
+const hasBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+export const hasRedis = () => hasUpstash() || hasBlob();
+export const backend = () => (hasUpstash() ? 'upstash' : hasBlob() ? 'blob' : 'none');
 
 export async function redis(command) {
+  if (!hasUpstash()) return blobCommand(command);
   const response = await fetch(URL_, {
     method: 'POST',
     headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },

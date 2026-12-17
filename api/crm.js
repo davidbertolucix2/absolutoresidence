@@ -63,6 +63,11 @@ export default async function handler(req, res) {
       }
       record.syncedAt = nowIso();
       const saved = { record, client: entry.client || null, rep: entry.rep || null };
+      // dados do cliente corrigidos pela gestão não são sobrescritos por um reenvio do corretor
+      if (current && current.clientEditedAt) {
+        saved.client = current.client;
+        saved.clientEditedAt = current.clientEditedAt;
+      }
       await redis(['HSET', HASH, id, JSON.stringify(saved)]);
       await syncTable(record, record.stage);
       res.status(200).json({ ok: true, entry: saved });
@@ -122,7 +127,7 @@ export default async function handler(req, res) {
         res.status(401).json({ error: 'Senha do CRM incorreta.' });
         return;
       }
-      const { id, patch, note } = readBody(req);
+      const { id, patch, note, client } = readBody(req);
       const current = parse(await redis(['HGET', HASH, id]));
       if (!current) {
         res.status(404).json({ error: 'Proposta não encontrada.' });
@@ -133,6 +138,10 @@ export default async function handler(req, res) {
       if (note) record.activity = [...(current.record.activity || []), note];
       record.syncedAt = nowIso();
       const saved = { ...current, record };
+      if (client && typeof client === 'object') {
+        saved.client = { ...(current.client || {}), ...client, id: (current.client && current.client.id) || client.id };
+        saved.clientEditedAt = nowIso();
+      }
       await redis(['HSET', HASH, id, JSON.stringify(saved)]);
       if (patch && patch.stage && patch.stage !== current.record.stage) await syncTable(record, patch.stage);
       res.status(200).json({ ok: true, entry: saved });

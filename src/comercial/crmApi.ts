@@ -56,11 +56,12 @@ export const crmApi = {
   signSend: (body: unknown) => call<{ entry: CrmEntry }>('POST', '', body, true, '/api/sign'),
   signStatus: (id: string) => call<{ status: string; entry: CrmEntry }>('GET', '', undefined, true, `/api/sign?action=status&id=${encodeURIComponent(id)}`),
   signDownloadUrl: (id: string) => `/api/sign?action=download&id=${encodeURIComponent(id)}&key=${encodeURIComponent(getAdminKey())}`,
-  table: (dev: string) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>('GET', '', undefined, false, `/api/tables?dev=${dev}`),
+  table: (dev: string, fresh = false) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>('GET', '', undefined, false, `/api/tables?dev=${dev}${fresh ? `&fresh=${Date.now()}` : ''}`),
   tableLog: (dev: string) => call<{ log: { at: string; by: string; text: string }[]; config: { autoEnabled: boolean; autoPct: number; cub: number | null; cubDate: string | null; lastRun: string | null } }>('GET', '', undefined, true, `/api/tables?dev=${dev}&log=1`),
   tablePost: (body: unknown) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string; log?: { text: string } }>('POST', '', body, true, '/api/tables'),
   reserved: () => call<{ units: Record<string, string> }>('GET', '?reserved=1'),
   list: () => call<{ entries: CrmEntry[] }>('GET', '', undefined, true),
   patch: (id: string, patch: Partial<ContractRecord>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch, note }, true),
+  patchClient: (id: string, client: Partial<Client>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch: {}, note, client }, true),
   remove: (id: string) => call<{ ok: true }>('DELETE', `?id=${encodeURIComponent(id)}`, undefined, true),
 };
