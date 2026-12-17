@@ -43,27 +43,25 @@ export function parseTableText(text: string, knownIds?: Set<string>): ImportRow[
     const line = raw.trim();
     if (!line) continue;
     const cells = line.split(/\s*[;\t|]\s*|,(?=\s*[A-Za-zÀ-ú"])/).map((c) => c.replace(/^"|"$/g, '').trim());
-    let id = '';
-    let rest = '';
-    for (const cell of cells) {
+    // uma linha pode trazer duas tabelas lado a lado (ex.: studios à esquerda, lofts à direita):
+    // cada célula com número de unidade abre um trecho próprio
+    const segments: { id: string; rest: string }[] = [];
+    cells.forEach((cell, i) => {
       const m = cell.match(UNIT_CELL);
-      if (m && (!knownIds || knownIds.has(m[1]))) {
-        id = m[1];
-        rest = cells.filter((c) => c !== cell).join(' | ');
-        break;
+      if (m && (!knownIds || knownIds.has(m[1]))) segments.push({ id: m[1], rest: '' });
+      else if (segments.length) segments[segments.length - 1].rest += ` | ${cell}`;
+      else if (i === 0) {
+        // linha sem separadores: "601 52 Apto 2 07-G1 R$ 684mil"
+        const lead = cell.match(/^(?:apto\.?\s*|unidade\s*)?(\d{3,4})\s+(.*)$/i);
+        if (lead && (!knownIds || knownIds.has(lead[1]))) segments.push({ id: lead[1], rest: lead[2] });
       }
+    });
+    for (const { id, rest } of segments) {
+      const prices = (rest.match(MONEY) || []).map((v) => moneyValue(v)).filter((v) => v >= 50_000);
+      const price = prices.length ? Math.max(...prices) : undefined;
+      const status = statusOf(rest) ?? (price ? 'disponivel' : undefined);
+      if (!byId.has(id)) byId.set(id, { id, status, price });
     }
-    if (!id) {
-      // linha sem separadores: "601 52 Apto 2 07-G1 R$ 684mil"
-      const lead = line.match(/^(?:apto\.?\s*|unidade\s*)?(\d{3,4})\s+(.*)$/i);
-      if (!lead || (knownIds && !knownIds.has(lead[1]))) continue;
-      id = lead[1];
-      rest = lead[2];
-    }
-    const prices = (rest.match(MONEY) || []).map((v) => moneyValue(v)).filter((v) => v >= 50_000);
-    const price = prices.length ? Math.max(...prices) : undefined;
-    const status = statusOf(rest) ?? (price ? 'disponivel' : undefined);
-    if (!byId.has(id)) byId.set(id, { id, status, price });
   }
   return [...byId.values()];
 }
