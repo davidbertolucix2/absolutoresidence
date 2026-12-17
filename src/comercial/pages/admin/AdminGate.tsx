@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
-import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, Sheet, Wallet } from 'lucide-react';
+import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, Sheet, Trophy, Wallet } from 'lucide-react';
 import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/admin/tabela', label: 'Tabela de vendas', icon: Sheet },
   { to: '/admin/cadastros', label: 'Corretores', icon: ClipboardCheck },
   { to: '/admin/comissoes', label: 'Comissões', icon: Wallet },
+  { to: '/admin/ranking', label: 'Ranking', icon: Trophy },
   { to: '/admin/empresa', label: 'Empresa', icon: Building2 },
   { to: '/admin/testes', label: 'Dados de teste', icon: Eraser },
 ];
