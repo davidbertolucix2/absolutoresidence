@@ -12,31 +12,6 @@ async function blob() {
   return sdk;
 }
 
-// Leitura direta e sem cache (o CDN do Blob guarda a versão antiga por até 60 s depois de uma gravação).
-function storeHost() {
-  const m = String(process.env.BLOB_READ_WRITE_TOKEN || '').match(/^vercel_blob_rw_([a-z0-9]+)_/i);
-  return m ? `${m[1].toLowerCase()}.private.blob.vercel-storage.com` : null;
-}
-
-async function readFresh(key) {
-  const host = storeHost();
-  if (!host) return undefined;
-  const res = await fetch(`https://${host}/${path(key)}?cache=0`, {
-    headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`, 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
-    cache: 'no-store',
-  });
-  if (res.status === 404) return { value: null, etag: null };
-  if (!res.ok) return undefined; // cai para o SDK
-  const text = await res.text();
-  let value = null;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    value = null;
-  }
-  return { value, etag: res.headers.get('etag') };
-}
-
 async function readDoc(key) {
   const { get } = await blob();
   let result = null;
@@ -149,20 +124,3 @@ export async function blobCommand([cmd, key, ...args]) {
   }
 }
 
-/** Diagnóstico (sem expor segredos): de onde vem a leitura e o que ela devolve. */
-export async function blobDebug(key) {
-  const host = storeHost();
-  const out = { tokenPrefix: String(process.env.BLOB_READ_WRITE_TOKEN || '').slice(0, 15), host: Boolean(host) };
-  if (host) {
-    const res = await fetch(`https://${host}/${path(key)}?cache=0`, { headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` }, cache: 'no-store' });
-    out.fresh = { status: res.status, cache: res.headers.get('x-vercel-cache'), age: res.headers.get('age'), body: (await res.text()).slice(0, 60) };
-  }
-  try {
-    const { get } = await blob();
-    const r = await get(path(key), { access: ACCESS, useCache: false });
-    out.sdk = r ? { body: (await new Response(r.stream).text()).slice(0, 60), url: r.blob && r.blob.url ? new URL(r.blob.url).host.split('.').slice(1).join('.') : null } : null;
-  } catch (e) {
-    out.sdkError = String(e && e.message);
-  }
-  return out;
-}
