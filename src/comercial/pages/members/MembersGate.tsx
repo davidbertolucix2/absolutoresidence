@@ -5,6 +5,7 @@ import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
 import { GuidedTour, HelpButton } from '../../tour';
+import { ThemeToggle, useAreaTheme } from '../../theme';
 import { authApi, getAuthToken } from '../../googleAuth';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
 import { useState } from 'react';
@@ -23,6 +24,7 @@ export function MembersGate() {
   const { session, currentRep, loginGoogle, logout } = useStore();
   const location = useLocation();
   usePwaArea('membros');
+  useAreaTheme();
   // login Google: atualiza aprovação/bloqueio feitos pela gestão desde o último acesso
   useEffect(() => {
     if (!getAuthToken()) return;
@@ -149,6 +151,7 @@ function MembersLayout() {
             <ShieldCheck size={16} /> Painel da gestão
           </Link>
         ) : null}
+        <ThemeToggle className="mx-2 mb-2 self-start" />
         <button type="button" onClick={logout} className="flex items-center gap-2 px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
           <LogOut size={16} /> Sair
         </button>
@@ -160,6 +163,7 @@ function MembersLayout() {
               <YesWordmark sub="Corretores" />
             </Link>
             <InstallAppButton area="membros" className="ml-auto !px-3 !py-1.5" />
+            <ThemeToggle compact />
             <button type="button" onClick={logout} className="text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)]">
               Sair
             </button>

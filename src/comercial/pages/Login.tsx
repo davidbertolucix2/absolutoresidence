@@ -4,6 +4,7 @@ import { fieldClass, labelClass, primaryBtn, Wordmark } from '../chrome';
 import { formatPhone } from '../format';
 import { useStore } from '../store';
 import { InstallAppButton, usePwaArea, type AppArea } from '../pwa';
+import { useAreaTheme } from '../theme';
 import { GoogleButton, authApi, googleClientId } from '../googleAuth';
 import { getUnit, KIND_LABEL } from '../../data/units';
 
@@ -170,4 +171,5 @@ export function LoginPage({ area }: { area?: AppArea } = {}) {
 
 function usePwaAreaIf(area?: AppArea) {
   usePwaArea(area ?? 'membros', Boolean(area));
+  useAreaTheme(Boolean(area));
 }

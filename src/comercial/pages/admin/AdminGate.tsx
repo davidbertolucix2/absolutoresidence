@@ -5,6 +5,7 @@ import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
 import { GuidedTour, HelpButton } from '../../tour';
+import { ThemeToggle, useAreaTheme } from '../../theme';
 
 const NAV = [
   { to: '/admin', tour: 'nav-painel', label: 'Painel', icon: LayoutDashboard, end: true },
@@ -25,6 +26,7 @@ export function AdminGate() {
     document.title = 'Gestão comercial — YES Construtora';
   }, []);
   usePwaArea('admin');
+  useAreaTheme();
 
   if (!session) return <Navigate to="/admin/entrar" replace state={{ from: '/admin' }} />;
   if (!isStaff) {
@@ -86,6 +88,7 @@ export function AdminGate() {
         <Link to="/membros" className="px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
           Área do corretor
         </Link>
+        <ThemeToggle className="mx-2 mb-2 self-start" />
         <button type="button" onClick={logout} className="flex items-center gap-2 px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
           <LogOut size={16} /> Sair
         </button>

@@ -28,6 +28,7 @@ export const TOURS: Record<TourArea, Step[]> = {
     { target: 'nav-material', since: 1, title: 'Material', body: 'Fotos, vídeos, plantas e posts do empreendimento. Abra aqui mesmo e compartilhe no WhatsApp, status, Instagram ou Facebook com um toque.' },
     { target: 'nav-conta', since: 1, title: 'Conta', body: 'Seus dados de corretor: CRECI, telefone e dados bancários para receber a comissão.' },
     { target: 'install', since: 1, title: 'App no celular', body: 'Instale o app YES Corretor: ele abre direto aqui, em tela cheia. O botão some quando o app já está instalado.' },
+    { target: 'theme', since: 1, title: 'Modo claro ou escuro', body: 'Troque entre automático (segue o seu celular), claro e escuro. Vale para este aparelho.' },
     { target: 'help', since: 1, title: 'Ajuda', body: 'Ficou com dúvida em alguma tela? Toque no “?” para ver o que ela faz ou refazer este tour.' },
   ],
   admin: [
@@ -39,6 +40,7 @@ export const TOURS: Record<TourArea, Step[]> = {
     { target: 'nav-ranking', since: 1, title: 'Ranking', body: 'Corretores ordenados por VGV vendido. Só a gestão vê; os corretores não têm acesso.' },
     { target: 'nav-empresa', since: 1, title: 'Empresa', body: 'Dados da YES usados nos contratos e no Pix: razão social, CNPJ, endereço, representante, banco e chave Pix.' },
     { target: 'nav-testes', since: 1, title: 'Dados de teste', body: 'Apague propostas, clientes e corretores criados para testar, sem afetar os números reais.' },
+    { target: 'theme', since: 1, title: 'Modo claro ou escuro', body: 'Automático (segue o computador ou celular), claro ou escuro.' },
     { target: 'help', since: 1, title: 'Ajuda', body: 'Em qualquer tela, o “?” explica o que ela faz e permite refazer este tour.' },
   ],
 };

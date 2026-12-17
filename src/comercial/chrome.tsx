@@ -22,7 +22,7 @@ export function Wordmark({ dark = false }: { dark?: boolean }) {
 export function YesWordmark({ dark = false, sub = 'Área comercial' }: { dark?: boolean; sub?: string }) {
   return (
     <span className={`inline-flex items-center gap-3 ${dark ? 'text-[#0b0b0c]' : 'text-[color:var(--ov-cream)]'}`}>
-      <img src={dark ? '/img/marca/yes-logo-preta.png' : '/img/marca/yes-logo-branca.png'} alt="YES Construtora" className="h-8 w-auto" />
+      <img src={dark ? '/img/marca/yes-logo-preta.png' : '/img/marca/yes-logo-branca.png'} alt="YES Construtora" className={`h-8 w-auto ${dark ? '' : 'logo-auto'}`} />
       {sub ? <span className="border-l border-current/30 pl-3 text-[9px] font-semibold uppercase leading-tight tracking-[0.28em] opacity-70">{sub}</span> : null}
     </span>
   );
