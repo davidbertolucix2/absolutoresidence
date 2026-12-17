@@ -12,7 +12,38 @@ async function blob() {
   return sdk;
 }
 
+// Leitura direta e sem cache (o CDN do Blob guarda a versão antiga por até 60 s depois de uma gravação).
+function storeHost() {
+  const m = String(process.env.BLOB_READ_WRITE_TOKEN || '').match(/^vercel_blob_rw_([a-z0-9]+)_/i);
+  return m ? `${m[1].toLowerCase()}.private.blob.vercel-storage.com` : null;
+}
+
+async function readFresh(key) {
+  const host = storeHost();
+  if (!host) return undefined;
+  const res = await fetch(`https://${host}/${path(key)}?v=${Date.now()}${Math.random().toString(36).slice(2, 8)}`, {
+    headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`, 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+    cache: 'no-store',
+  });
+  if (res.status === 404) return { value: null, etag: null };
+  if (!res.ok) return undefined; // cai para o SDK
+  const text = await res.text();
+  let value = null;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    value = null;
+  }
+  return { value, etag: res.headers.get('etag') };
+}
+
 async function readDoc(key) {
+  try {
+    const fresh = await readFresh(key);
+    if (fresh) return fresh;
+  } catch {
+    /* usa o SDK */
+  }
   const { get } = await blob();
   let result = null;
   try {
