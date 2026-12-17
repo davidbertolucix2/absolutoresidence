@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     } catch (error) {
       out.test = { ok: false, error: String(error && error.message ? error.message : error) };
     }
+    if (out.backend === 'blob' && !out.debug) out.debug = await blobDebug('yes:health').catch((e) => String(e));
   }
   res.status(200).json(out);
 }
