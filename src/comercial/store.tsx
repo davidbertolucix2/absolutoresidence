@@ -1,12 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { setAuthToken, type AuthUser } from './googleAuth';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { getAuthToken, setAuthToken, type AuthUser } from './googleAuth';
 import type { SignatureMeta } from './SignatureField';
-import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminLogin, loadSession, saveSession } from './auth';
+import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminUser, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
 import { computeFlow, migrateFlow, normalizeFlow, type FlowInput, type LegacyFlowInput } from '../data/payment';
 import { getUnit, tableReserved } from '../data/units';
 import { getDevelopment, type DevelopmentId } from '../data/developments';
-import { crmApi, publicRep, type CrmEntry, type RemoteStatus } from './crmApi';
+import { crmApi, publicRep, setAdminKey, type CrmEntry, type RemoteStatus } from './crmApi';
 import type {
   Client,
   ClientStatus,
@@ -189,6 +189,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // Carteira no banco central (login com Google): baixa ao entrar e envia o que mudar.
+  const clientsSynced = useRef('');
+  useEffect(() => {
+    if (!getAuthToken() || !data.session) return;
+    let cancelled = false;
+    void fetch('/api/clients', { headers: { Authorization: `Bearer ${getAuthToken()}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { clients?: Client[] } | null) => {
+        if (cancelled || !body?.clients?.length) return;
+        commit((prev) => {
+          const byId = new Map(prev.clients.map((c) => [c.id, c]));
+          for (const remote of body.clients!) {
+            const local = byId.get(remote.id);
+            if (!local || (remote.lastTouchAt || '') > (local.lastTouchAt || '')) byId.set(remote.id, { ...local, ...remote });
+          }
+          return { ...prev, clients: [...byId.values()] };
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [data.session?.email, commit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!getAuthToken() || !data.session?.repId) return;
+    const mine = data.clients.filter((c) => c.repId === data.session!.repId);
+    const sig = JSON.stringify(mine);
+    if (sig === clientsSynced.current) return;
+    const t = window.setTimeout(() => {
+      void fetch('/api/clients', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` }, body: JSON.stringify({ clients: mine }) })
+        .then((r) => {
+          if (r.ok) clientsSynced.current = sig;
+        })
+        .catch(() => undefined);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [data.clients, data.session?.repId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const currentRep = useMemo(() => {
     if (!data.session) return null;
     return data.reps.find((rep) => rep.id === data.session?.repId) ?? null;
@@ -253,7 +291,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return null;
       },
       login: async (user, pass) => {
-        if (isAdminLogin(user, pass)) {
+        if (isAdminUser(user)) {
+          // a senha da gestão é a senha do CRM, conferida no servidor
+          try {
+            const res = await fetch('/api/crm', { headers: { 'x-admin-key': pass } });
+            if (res.status === 401) return 'Senha da gestão incorreta.';
+            if (!res.ok && res.status !== 501) return 'Não foi possível conferir a senha agora. Tente de novo.';
+          } catch {
+            return 'Sem conexão para conferir a senha.';
+          }
+          setAdminKey(pass);
           startSession({ repId: ADMIN_REP_ID, email: AUTH_EMAIL, name: AUTH_NAME, staff: true });
           return null;
         }
@@ -509,8 +556,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const result = all ? await crmApi.removeAll() : list.length ? await crmApi.removeMany(list) : { ok: true as const, data: { ok: true as const, removed: 0 } };
         return result.ok ? { ok: true, removed: result.data.removed } : { ok: result.code === 501, removed: 0, error: result.error };
       },
-      deleteClient: (id) =>
-        commit((prev) => ({ ...prev, clients: prev.clients.filter((c) => c.id !== id), contracts: prev.contracts.filter((c) => c.clientId !== id) })),
+      deleteClient: (id) => {
+        if (getAuthToken()) void fetch(`/api/clients?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${getAuthToken()}` } }).catch(() => undefined);
+        commit((prev) => ({ ...prev, clients: prev.clients.filter((c) => c.id !== id), contracts: prev.contracts.filter((c) => c.clientId !== id) }));
+      },
       deleteRep: (id) =>
         commit((prev) => ({
           ...prev,
