@@ -96,7 +96,7 @@ export function InstallAppButton({ area, className = '' }: { area: AppArea; clas
       </button>
       {iosHelp ? (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-4" onClick={() => setIosHelp(false)}>
-          <div className="ov-card w-full max-w-sm space-y-3 p-5 text-sm" onClick={(e) => e.stopPropagation()}>
+          <div className="ov-card w-full max-w-sm space-y-3 !bg-[color:var(--ov-bg-2)] p-5 text-sm" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <p className="ov-serif text-xl">Instalar no iPhone</p>
               <button type="button" aria-label="Fechar" onClick={() => setIosHelp(false)}>
