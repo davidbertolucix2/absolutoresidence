@@ -47,17 +47,17 @@ export const DEVELOPMENTS: Record<DevelopmentId, Development> = {
   },
   prime: {
     id: 'prime',
-    name: 'Prime',
+    name: 'Prime Residence',
     short: 'Prime',
-    city: 'Santa Catarina',
+    city: 'Campo Bom/RS',
     prefix: 'PRM',
     hasTable: false,
-    status: 'Tabela em preparação',
+    status: '10 apartamentos de 70 m²',
     note: 'Tabela ainda não cadastrada: informe a unidade e o valor combinado. A gestão valida no CRM.',
     cover: '',
     path: '/prime',
-    tagline: 'Novo empreendimento YES Construtora. Material de lançamento em preparação.',
-    customPage: false,
+    tagline: 'Alto padrão em Campo Bom: 2 dormitórios com suíte, sacada com churrasqueira e seis espaços de lazer.',
+    customPage: true,
   },
 };
 

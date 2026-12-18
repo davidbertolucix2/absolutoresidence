@@ -4,7 +4,7 @@ import path from 'path';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const siteUrl = (env.VITE_SITE_URL || 'https://absolutoresidence.vercel.app').replace(/\/$/, '');
+  const siteUrl = (env.VITE_SITE_URL || 'https://yesconstrutora.vercel.app').replace(/\/$/, '');
 
   return {
     server: { host: '::', port: 5173 },
