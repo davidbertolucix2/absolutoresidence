@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { fieldClass, labelClass, primaryBtn, Wordmark } from '../chrome';
+import { fieldClass, labelClass, primaryBtn, YesWordmark } from '../chrome';
 import { formatPhone } from '../format';
 import { useStore } from '../store';
 import { InstallAppButton, usePwaArea, type AppArea } from '../pwa';
@@ -80,7 +80,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
       <div className="ab-auth-photo" aria-hidden="true" />
       <div className="relative z-10 grid min-h-dvh place-items-center px-5 py-10">
         <form className="ov-card ab-glass w-full max-w-md p-7 sm:p-8" onSubmit={submit}>
-          <Wordmark />
+          <YesWordmark sub={isAdminArea ? 'Gestão' : 'Corretores'} />
           <p className="ov-kicker mt-7 !flex">{isAdminArea ? 'Painel da gestão' : 'Área do corretor'}</p>
           <h1 className="ov-serif mt-3 text-3xl">{isAdminArea ? 'Gestão YES' : mode === 'entrar' ? 'Bem-vindo de volta' : 'Crie seu acesso'}</h1>
           <p className="mt-3 text-sm text-[color:var(--ov-muted)]">
@@ -183,7 +183,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
             </Link>
           </p>
         </form>
-        <InstallAppButton area={area} className="mt-4" />
+        <InstallAppButton area={area} always className="mt-4" />
       </div>
     </div>
   );
