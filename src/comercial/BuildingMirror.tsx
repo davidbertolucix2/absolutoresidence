@@ -13,9 +13,9 @@ const COLS = '1.35fr 1fr 1fr 0.42fr 1fr 1fr 1.35fr';
 type State = 'disponivel' | 'reservado' | 'vendido';
 
 const STYLE: Record<State, { bg: string; fg: string; border: string; label: string }> = {
-  disponivel: { bg: 'rgba(52, 211, 153, 0.16)', fg: '#6ee7b7', border: 'rgba(52, 211, 153, 0.55)', label: 'Disponível' },
+  disponivel: { bg: 'rgba(52, 211, 153, 0.16)', fg: '#22c58b', border: 'rgba(52, 211, 153, 0.55)', label: 'Disponível' },
   reservado: { bg: 'rgba(201, 169, 110, 0.22)', fg: 'var(--ov-gold-2)', border: 'rgba(201, 169, 110, 0.7)', label: 'Reservado' },
-  vendido: { bg: 'rgba(127, 127, 140, 0.10)', fg: 'var(--ov-muted)', border: 'rgba(127, 127, 140, 0.22)', label: 'Vendido' },
+  vendido: { bg: 'rgba(248, 113, 113, 0.16)', fg: '#f05252', border: 'rgba(248, 113, 113, 0.55)', label: 'Vendido' },
 };
 
 const shortPrice = (v: number | null) => (v ? `${Math.round(v / 1000).toLocaleString('pt-BR')} mil` : '');
@@ -90,7 +90,7 @@ export function BuildingMirror({
                           style={{ background: st.bg, borderColor: st.border, color: st.fg }}
                         >
                           {loft ? <span className="absolute inset-x-1 top-1/2 border-t border-dashed opacity-30" style={{ borderColor: st.fg }} /> : null}
-                          <span className={`text-[10px] font-bold tabular-nums sm:text-xs ${stateOf(u) === 'vendido' ? 'line-through decoration-1 opacity-70' : ''}`}>{u.id}</span>
+                          <span className="text-[10px] font-bold tabular-nums sm:text-xs">{u.id}</span>
                           {stateOf(u) === 'disponivel' && u.price ? <span className="hidden text-[9px] opacity-90 sm:block">{shortPrice(u.price)}</span> : null}
                           {loft ? <span className="text-[8px] font-semibold uppercase tracking-wider opacity-80 sm:text-[9px]">Loft</span> : null}
                         </button>
