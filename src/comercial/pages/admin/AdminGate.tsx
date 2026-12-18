@@ -53,7 +53,7 @@ export function AdminGate() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="print:hidden flex flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <aside className="print:hidden hidden flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
         <Link to="/admin" className="px-2">
           <YesWordmark sub="Gestão" />
         </Link>
@@ -91,24 +91,42 @@ export function AdminGate() {
         </button>
       </aside>
       <div className="min-w-0">
-        <div className="print:hidden sticky top-0 z-30 flex gap-2 overflow-x-auto border-b border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              data-tour={item.tour}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${
-                  isActive ? 'bg-[color:var(--ov-gold)] text-[#16120c]' : 'bg-white/5'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+        <div className="print:hidden sticky top-0 z-30 border-b border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)]/95 backdrop-blur lg:hidden">
+          <div className="flex items-center gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <Link to="/admin">
+              <YesWordmark sub="Gestão" />
+            </Link>
+            <span className="ml-auto" />
+            <InstallAppButton area="admin" className="!px-3 !py-1.5" />
+            <ThemeToggle compact />
+            <button type="button" onClick={logout} aria-label="Sair" className="grid h-9 w-9 place-items-center rounded-full text-[color:var(--ov-muted)]">
+              <LogOut size={17} />
+            </button>
+          </div>
+          <nav className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 pt-3">
+            {NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                data-tour={item.tour}
+                to={item.to}
+                end={item.end}
+                ref={(el) => {
+                  if (el && el.classList.contains('active')) el.scrollIntoView({ block: 'nearest', inline: 'center' });
+                }}
+                className={({ isActive }) =>
+                  `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold ${
+                    isActive ? 'bg-[color:var(--ov-gold)] text-[#16120c]' : 'bg-white/5 text-[color:var(--ov-cream)]/80'
+                  }`
+                }
+              >
+                <item.icon size={14} />
+                {item.label}
+                {item.to === '/admin/cadastros' && pending > 0 ? <span className="rounded-full bg-[color:var(--ov-cream)] px-1.5 text-[10px] text-[#16120c]">{pending}</span> : null}
+              </NavLink>
+            ))}
+          </nav>
         </div>
-        <div className="max-w-6xl px-5 py-8 sm:px-8">
+        <div className="max-w-6xl px-4 py-6 pb-28 sm:px-8 sm:py-8 lg:pb-8">
           <Outlet />
           <HelpButton />
           <GuidedTour area="admin" user={session.email} name={session.name} />

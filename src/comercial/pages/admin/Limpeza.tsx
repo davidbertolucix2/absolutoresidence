@@ -65,7 +65,7 @@ export function AdminLimpeza() {
     <div className="space-y-6">
       <div>
         <p className="ov-kicker">Fase de testes</p>
-        <h1 className="ov-serif mt-2 text-4xl">Dados de teste</h1>
+        <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Dados de teste</h1>
         <p className="mt-2 max-w-3xl text-sm text-[color:var(--ov-muted)]">
           Exclua o que foi criado para testar. Proposta excluída leva junto o contrato, a reserva e a comissão, some do painel, dos números de VGV e também do
           aparelho do corretor. Se ela tinha reservado ou vendido uma unidade, a unidade volta a ficar disponível.

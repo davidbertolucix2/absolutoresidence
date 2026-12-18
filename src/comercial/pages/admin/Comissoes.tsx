@@ -18,7 +18,7 @@ export function AdminComissoes() {
   return (
     <div>
       <p className="ov-kicker">Pagamento</p>
-      <h1 className="ov-serif mt-2 text-4xl">Comissões</h1>
+      <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Comissões</h1>
       <p className="mt-3 text-[color:var(--ov-muted)]">
         {COMMISSION_LABEL}. Lote semanal — próximo em {formatDate(nextMonday())}.
       </p>

@@ -443,3 +443,7 @@ html[data-theme='light'] ::selection { background: rgba(184, 149, 90, 0.3); }
 /* logo branca vira preta no modo claro (mesmo desenho) */
 html[data-theme='light'] .logo-auto { filter: invert(1); }
 html { transition: background-color 0.2s ease; }
+
+/* listas roláveis de lado no celular, sem barra de rolagem aparente */
+.no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

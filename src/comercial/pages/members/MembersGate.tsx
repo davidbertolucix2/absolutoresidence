@@ -177,31 +177,35 @@ function MembersLayout() {
             <Link to="/membros">
               <YesWordmark sub="Corretores" />
             </Link>
-            <InstallAppButton area="membros" className="ml-auto !px-3 !py-1.5" />
+            <span className="ml-auto" />
+            <InstallAppButton area="membros" className="!px-3 !py-1.5" />
             <ThemeToggle compact />
-            <button type="button" onClick={logout} className="text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)]">
-              Sair
+            <button type="button" onClick={logout} aria-label="Sair" className="grid h-9 w-9 place-items-center rounded-full text-[color:var(--ov-muted)]">
+              <LogOut size={17} />
             </button>
           </div>
-          <div className="flex gap-2 overflow-x-auto px-4 pb-3 pt-3">
-            {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                data-tour={item.tour}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ${
-                    isActive ? 'bg-[color:var(--ov-gold)] text-[#14110c]' : 'bg-white/5'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </div>
+          <div className="h-3" />
         </div>
-        <div className="max-w-6xl px-5 py-8 sm:px-8 print:m-0 print:max-w-none print:p-0">
+        {/* celular: menu fixo embaixo, como um app */}
+        <nav className="print:hidden fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)]/95 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur lg:hidden">
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              data-tour={item.tour}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold ${
+                  isActive ? 'text-[color:var(--ov-gold)]' : 'text-[color:var(--ov-muted)]'
+                }`
+              }
+            >
+              <item.icon size={20} strokeWidth={1.8} />
+              <span className="w-full truncate text-center">{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className="max-w-6xl px-4 py-6 pb-28 sm:px-8 sm:py-8 lg:pb-8 print:m-0 print:max-w-none print:p-0">
           {followups.length > 0 ? (
             <div className="print:hidden mb-6 rounded-2xl bg-[color:var(--ov-gold)] px-4 py-3 text-sm font-semibold text-[#14110c]">
               {followups.length} cliente(s) sem contato há 7 dias.{' '}

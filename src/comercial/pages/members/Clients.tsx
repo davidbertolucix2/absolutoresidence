@@ -71,7 +71,7 @@ export function MembersClients() {
     <div className="grid gap-8 lg:grid-cols-[1fr_0.95fr]">
       <div className="order-2 lg:order-1">
         <p className="ov-kicker">Carteira</p>
-        <h1 className="ov-serif mt-2 text-4xl">Clientes</h1>
+        <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Clientes</h1>
         <input className={`${fieldClass} mt-5`} placeholder="Buscar por nome, CPF ou e-mail" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="mt-4 flex flex-wrap gap-2">
           {(['todos', 'lead', 'visita', 'proposta', 'fechado', 'perdido'] as const).map((item) => (

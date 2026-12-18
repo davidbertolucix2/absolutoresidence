@@ -182,7 +182,7 @@ export function MembersProposals() {
     <div>
       <div>
         <p className="ov-kicker">{BRAND.name} · Propostas</p>
-        <h1 className="ov-serif mt-2 text-4xl">Monte a proposta</h1>
+        <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Monte a proposta</h1>
         <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
           Escolha o empreendimento, o cliente, a unidade e o fluxo em reais. A proposta vai direto para o CRM da construtora; o cliente assina a reserva e paga o sinal de{' '}
           {formatBRL(data.company.reservationAmount || BRAND.reservationAmount)} por Pix.

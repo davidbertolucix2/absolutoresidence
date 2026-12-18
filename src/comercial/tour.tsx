@@ -250,7 +250,7 @@ export function HelpButton({ className = '' }: { className?: string }) {
         data-tour="help"
         aria-label="Ajuda desta tela"
         onClick={() => setOpen(true)}
-        className={`fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-[color:var(--ov-gold)] text-[#14110c] shadow-2xl print:hidden ${className}`}
+        className={`fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))] lg:right-5 grid h-12 w-12 place-items-center rounded-full bg-[color:var(--ov-gold)] text-[#14110c] shadow-2xl print:hidden ${className}`}
       >
         <HelpCircle size={24} />
       </button>
