@@ -6,11 +6,15 @@
 //   POST /api/auth { action: 'profile', ... } (Bearer) o próprio usuário completa nome, telefone, CRECI, banco
 //   GET  /api/auth?users=1                (gestão)     lista de acessos
 //   POST /api/auth { action: 'set', email, status?, role? }  (gestão) aprova, bloqueia, torna gestão
+//   POST /api/auth { action: 'invite', email, name?, role }   (gestão) convida: o e-mail já entra aprovado
+//
+// Áreas separadas: { action: 'google', area: 'admin' } só aceita conta da gestão aprovada;
+// area 'membros' só aceita corretor. A sessão leva o papel, e cada API confere o papel no servidor.
 //
 // Usuários em "yes:users" (e-mail → cadastro). Quem está em ADMIN_EMAILS entra já como gestão aprovada;
 // os demais entram como corretor "pendente" até a gestão aprovar no painel (Corretores).
 import { createPublicKey, createVerify } from 'node:crypto';
-import { hasRedis, isAdmin, nowIso, parse, readBody, redis } from './_lib/redis.js';
+import { hasRedis, isAdminLive, nowIso, parse, readBody, redis } from './_lib/redis.js';
 import { sessionOf, signSession } from './_lib/session.js';
 
 const USERS = 'yes:users';
@@ -44,7 +48,7 @@ export async function verifyGoogle(credential) {
   return payload;
 }
 
-const publicUser = (u) => ({ email: u.email, name: u.name, fullName: u.fullName || u.name, picture: u.picture || null, role: u.role, status: u.status, phone: u.phone || '', creci: u.creci || '', cpf: u.cpf || '', city: u.city || '', pix: u.pix || '', bank: u.bank || '', commercialEmail: u.commercialEmail || u.email, createdAt: u.createdAt, lastLogin: u.lastLogin || null });
+const publicUser = (u) => ({ email: u.email, name: u.name, fullName: u.fullName || u.name, picture: u.picture || null, role: u.role, status: u.status, phone: u.phone || '', creci: u.creci || '', cpf: u.cpf || '', city: u.city || '', pix: u.pix || '', bank: u.bank || '', commercialEmail: u.commercialEmail || u.email, createdAt: u.createdAt, lastLogin: u.lastLogin || null, invitedAt: u.invitedAt || null });
 const tokenFor = (u) => signSession({ email: u.email, role: u.role, status: u.status, name: u.fullName || u.name });
 
 async function getUser(email) {
@@ -77,7 +81,7 @@ export default async function handler(req, res) {
       return;
     }
     if (req.method === 'GET' && req.query.users) {
-      if (!isAdmin(req)) {
+      if (!(await isAdminLive(req))) {
         res.status(401).json({ error: 'Só a gestão vê os acessos.' });
         return;
       }
@@ -112,7 +116,17 @@ export default async function handler(req, res) {
       const email = String(g.email).toLowerCase();
       const now = nowIso();
       const isBoss = ADMIN_EMAILS().includes(email);
+      const area = body.area === 'admin' ? 'admin' : 'membros';
       let u = await getUser(email);
+      const role = isBoss ? 'gestao' : u ? u.role : 'corretor';
+      if (area === 'admin' && !(role === 'gestao' && (isBoss || (u && u.status === 'aprovado')))) {
+        res.status(403).json({ error: 'Esta conta Google não tem acesso ao painel da gestão. Peça um convite à gestão da YES.' });
+        return;
+      }
+      if (area === 'membros' && role === 'gestao') {
+        res.status(403).json({ error: 'Esta é uma conta da gestão. Ela entra só pelo painel da gestão, não pela área do corretor.' });
+        return;
+      }
       if (!u) {
         u = { email, name: g.name || email, fullName: g.name || '', picture: g.picture || null, role: isBoss ? 'gestao' : 'corretor', status: isBoss ? 'aprovado' : 'pendente', createdAt: now };
       }
@@ -141,7 +155,7 @@ export default async function handler(req, res) {
     }
 
     if (body.action === 'set') {
-      if (!isAdmin(req)) {
+      if (!(await isAdminLive(req))) {
         res.status(401).json({ error: 'Só a gestão altera acessos.' });
         return;
       }
@@ -157,6 +171,32 @@ export default async function handler(req, res) {
         res.status(200).json({ ok: true, removed: true });
         return;
       }
+      await saveUser(u);
+      res.status(200).json({ ok: true, user: publicUser(u) });
+      return;
+    }
+
+    if (body.action === 'invite') {
+      if (!(await isAdminLive(req))) {
+        res.status(401).json({ error: 'Só a gestão convida.' });
+        return;
+      }
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        res.status(400).json({ error: 'E-mail inválido.' });
+        return;
+      }
+      const role = body.role === 'gestao' ? 'gestao' : 'corretor';
+      const now = nowIso();
+      const u = (await getUser(email)) || { email, name: '', fullName: '', picture: null, createdAt: now };
+      const name = String(body.name || '').trim().slice(0, 120);
+      if (name) {
+        u.name = u.name || name;
+        u.fullName = name;
+      }
+      u.role = role;
+      u.status = 'aprovado';
+      u.invitedAt = now;
       await saveUser(u);
       res.status(200).json({ ok: true, user: publicUser(u) });
       return;

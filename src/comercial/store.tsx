@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { getAuthToken, setAuthToken, type AuthUser } from './googleAuth';
+import { getAuthToken, googleClientId, setAuthToken, type AuthUser } from './googleAuth';
 import type { SignatureMeta } from './SignatureField';
 import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminUser, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
 import { computeFlow, migrateFlow, normalizeFlow, type FlowInput, type LegacyFlowInput } from '../data/payment';
 import { getUnit, tableReserved } from '../data/units';
 import { getDevelopment, type DevelopmentId } from '../data/developments';
-import { crmApi, publicRep, setAdminKey, type CrmEntry, type RemoteStatus } from './crmApi';
+import { clearAdminKey, crmApi, publicRep, setAdminKey, type CrmEntry, type RemoteStatus } from './crmApi';
 import type {
   Client,
   ClientStatus,
@@ -301,9 +301,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             return 'Sem conexão para conferir a senha.';
           }
           setAdminKey(pass);
+          setAuthToken(null); // senha da gestão: nenhuma sessão de corretor fica junto
           startSession({ repId: ADMIN_REP_ID, email: AUTH_EMAIL, name: AUTH_NAME, staff: true });
           return null;
         }
+        // corretores entram só com Google (sessão validada no servidor)
+        if (googleClientId()) return 'Corretores entram com a conta Google.';
         const mail = user.trim().toLowerCase();
         const account = data.accounts.find((acc) => acc.email === mail);
         if (!account) return 'Conta não encontrada neste navegador. Crie seu cadastro.';
@@ -317,6 +320,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       loginGoogle: (user, token) => {
         setAuthToken(token);
+        if (user.role !== 'gestao') clearAdminKey(); // aparelho de corretor nunca guarda a senha da gestão
         const repId = `rep-g-${user.email.replace(/[^a-z0-9]/gi, '-')}`;
         const now = new Date().toISOString();
         const status: RepProfile['status'] = user.status === 'aprovado' ? 'aprovado' : user.status === 'bloqueado' ? 'recusado' : 'pendente';
@@ -344,6 +348,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         clearSession();
         setAuthToken(null);
+        clearAdminKey();
         setData((prev) => ({ ...prev, session: null }));
       },
       updateRep: (id, patch) =>

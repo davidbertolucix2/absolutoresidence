@@ -51,5 +51,27 @@ export const isAdmin = (req) => {
   const s = sessionOf(req);
   return Boolean(s && s.role === 'gestao' && s.status === 'aprovado');
 };
+// Cadastro atual no banco: bloqueio, aprovação ou troca de papel valem na hora, mesmo com sessão antiga.
+async function liveUser(s) {
+  if (!s || !s.email) return null;
+  return parse(await redis(['HGET', 'yes:users', String(s.email).toLowerCase()]));
+}
+
+// Corretor: só sessão Google de corretor aprovado. A senha da gestão e contas da gestão NÃO entram aqui.
+export const brokerSession = async (req) => {
+  const s = sessionOf(req);
+  if (!s || s.role !== 'corretor') return null;
+  const u = await liveUser(s);
+  return u && u.role === 'corretor' && u.status === 'aprovado' ? s : null;
+};
+
+// Gestão: senha da gestão, ou sessão Google de quem é gestão aprovada no banco agora.
+export const isAdminLive = async (req) => {
+  if (ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY) return true;
+  const s = sessionOf(req);
+  if (!s || s.role !== 'gestao') return false;
+  const u = await liveUser(s);
+  return Boolean(u && u.role === 'gestao' && u.status === 'aprovado');
+};
 export const nowIso = () => new Date().toISOString();
 export const CRM_HASH = 'yes:crm:proposals';

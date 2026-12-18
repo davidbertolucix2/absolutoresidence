@@ -5,7 +5,7 @@
 //   GET  /api/sign?action=status&id=<recordId>      consulta a plataforma e atualiza a proposta (x-admin-key)
 //   GET  /api/sign?action=download&id=<recordId>&key=<senha>   baixa o PDF assinado
 import { createHash } from 'node:crypto';
-import { ADMIN_KEY, CRM_HASH, hasRedis, isAdmin, nowIso, parse, readBody, redis } from './_lib/redis.js';
+import { ADMIN_KEY, CRM_HASH, hasRedis, isAdminLive, nowIso, parse, readBody, redis } from './_lib/redis.js';
 import { buildPdf } from './_lib/pdf.js';
 import { PROVIDERS, providers } from './_lib/sign.js';
 
@@ -25,7 +25,7 @@ async function saveSignature(entry, signature, note) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const admin = isAdmin(req) || (req.query.key && ADMIN_KEY && req.query.key === ADMIN_KEY);
+  const admin = (await isAdminLive(req)) || (req.query.key && ADMIN_KEY && req.query.key === ADMIN_KEY);
   if (!admin) {
     res.status(401).json({ error: 'Senha do CRM incorreta.' });
     return;

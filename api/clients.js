@@ -4,8 +4,7 @@
 //   GET    /api/clients?of=email@x           (gestão)  clientes de um corretor
 //   PUT    /api/clients { clients: [...] }   (Bearer)  grava/atualiza (mescla por id)
 //   DELETE /api/clients?id=...               (Bearer)  exclui um cliente
-import { hasRedis, isAdmin, parse, readBody, redis } from './_lib/redis.js';
-import { sessionOf } from './_lib/session.js';
+import { brokerSession, hasRedis, isAdminLive, parse, readBody, redis } from './_lib/redis.js';
 
 const keyOf = (email) => `yes:clients:${String(email).toLowerCase()}`;
 const MAX = 2000;
@@ -16,10 +15,11 @@ export default async function handler(req, res) {
     res.status(501).json({ error: 'Banco não configurado.' });
     return;
   }
-  const s = sessionOf(req);
+  // carteira: só o próprio corretor (sessão de corretor aprovado); a gestão só lê (?of=) com acesso de gestão
+  const s = await brokerSession(req);
   try {
     if (req.method === 'GET') {
-      const email = req.query.of ? (isAdmin(req) ? String(req.query.of) : null) : s && s.email;
+      const email = req.query.of ? ((await isAdminLive(req)) ? String(req.query.of) : null) : s && s.email;
       if (!email) {
         res.status(401).json({ error: 'Entre com a sua conta.' });
         return;
@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       res.status(200).json({ ok: true, clients });
       return;
     }
-    if (!s || s.status === 'bloqueado') {
+    if (!s) {
       res.status(401).json({ error: 'Entre com a sua conta.' });
       return;
     }

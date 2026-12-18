@@ -65,7 +65,7 @@ export const isStandalone = () =>
 const isIos = () => typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 /** Botão "Instalar app" (Android/Chrome: instala direto; iPhone: mostra como adicionar à Tela de Início). */
-export function InstallAppButton({ area, className = '' }: { area: AppArea; className?: string }) {
+export function InstallAppButton({ area, className = '', always = false }: { area: AppArea; className?: string; always?: boolean }) {
   const [, force] = useState(0);
   const [iosHelp, setIosHelp] = useState(false);
   useEffect(() => {
@@ -75,9 +75,11 @@ export function InstallAppButton({ area, className = '' }: { area: AppArea; clas
       listeners.delete(fn);
     };
   }, []);
+  const [deskHelp, setDeskHelp] = useState(false);
   if (isStandalone()) return null;
-  if (!deferred && !isIos()) return null;
-  const label = area === 'admin' ? 'Instalar app da gestão' : 'Instalar app do corretor';
+  if (!deferred && !isIos() && !always) return null;
+  const label = always ? 'Instalar aplicativo' : area === 'admin' ? 'Instalar app da gestão' : 'Instalar app do corretor';
+  const appName = area === 'admin' ? 'YES Gestão' : 'YES Corretor';
   return (
     <>
       <button
@@ -89,11 +91,36 @@ export function InstallAppButton({ area, className = '' }: { area: AppArea; clas
             await deferred.prompt();
             deferred = null;
             force((n) => n + 1);
-          } else setIosHelp(true);
+          } else if (isIos()) setIosHelp(true);
+          else setDeskHelp(true);
         }}
       >
         <Download size={14} /> {label}
       </button>
+      {deskHelp ? (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={() => setDeskHelp(false)}>
+          <div className="ov-card w-full max-w-sm space-y-3 !bg-[color:var(--ov-bg-2)] p-5 text-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <p className="ov-serif text-xl">Instalar o {appName}</p>
+              <button type="button" aria-label="Fechar" onClick={() => setDeskHelp(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>
+                No <b>Chrome</b> ou no <b>Edge</b>, clique no ícone de instalar <Download size={14} className="inline" /> no fim da barra de endereço.
+              </li>
+              <li>
+                Se não aparecer: menu <b>⋮</b> → <b>Transmitir, salvar e compartilhar</b> → <b>Instalar página como app</b> (no Edge: <b>Apps</b> → <b>Instalar este site como um aplicativo</b>).
+              </li>
+              <li>
+                No Android: menu <b>⋮</b> → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.
+              </li>
+            </ol>
+            <p className="text-xs text-[color:var(--ov-muted)]">O {appName} abre direto nesta área, em janela própria. Se o app já estiver instalado, abra-o pelo ícone.</p>
+          </div>
+        </div>
+      ) : null}
       {iosHelp ? (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-4" onClick={() => setIosHelp(false)}>
           <div className="ov-card w-full max-w-sm space-y-3 !bg-[color:var(--ov-bg-2)] p-5 text-sm" onClick={(e) => e.stopPropagation()}>

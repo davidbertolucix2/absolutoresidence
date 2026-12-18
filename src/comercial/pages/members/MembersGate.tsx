@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, ShieldCheck, Users } from 'lucide-react';
+import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
 import { GuidedTour, HelpButton } from '../../tour';
 import { ThemeToggle, useAreaTheme } from '../../theme';
-import { authApi, getAuthToken } from '../../googleAuth';
+import { authApi, getAuthToken, googleClientId } from '../../googleAuth';
+import { Wordmark } from '../../chrome';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
 import { useState } from 'react';
 import { BRAND } from '../../../data/developments';
@@ -34,11 +35,30 @@ export function MembersGate() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  if (!session || !currentRep) {
+  // corretor só com sessão Google validada no servidor (a gestão nunca entra aqui)
+  if (!session || !currentRep || session.staff || (googleClientId() && !getAuthToken())) {
+    if (session?.staff) return <StaffBlocked />;
     return <Navigate to="/membros/entrar" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
-  if (currentRep.status !== 'aprovado' && !session.staff) return <PendingAccess />;
+  if (currentRep.status !== 'aprovado') return <PendingAccess />;
   return <MembersLayout />;
+}
+
+/** Conta da gestão tentando abrir a área do corretor: as áreas são separadas. */
+function StaffBlocked() {
+  const { logout } = useStore();
+  return (
+    <div className="grid min-h-dvh place-items-center px-5">
+      <div className="ov-card max-w-lg p-8">
+        <Wordmark />
+        <h1 className="ov-serif mt-6 text-3xl">Área exclusiva dos corretores</h1>
+        <p className="mt-3 text-sm text-[color:var(--ov-muted)]">Você está com a conta da gestão. Ela não abre a área do corretor. Para entrar aqui, saia e entre com uma conta de corretor.</p>
+        <button type="button" className={`${primaryBtn} mt-6`} onClick={logout}>
+          Sair
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** Corretor que entrou com Google e ainda não foi aprovado (ou foi bloqueado) pela YES. */
@@ -110,7 +130,7 @@ function PendingAccess() {
 }
 
 function MembersLayout() {
-  const { currentRep, logout, followupsOf, isStaff } = useStore();
+  const { currentRep, logout, followupsOf } = useStore();
   const followups = currentRep ? followupsOf(currentRep.id) : [];
 
   useEffect(() => {
@@ -123,7 +143,6 @@ function MembersLayout() {
         <Link to="/membros" className="px-2">
           <YesWordmark sub="Corretores" />
         </Link>
-        <InstallAppButton area="membros" className="mx-2 mt-4" />
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{currentRep?.fullName}</p>
         {currentRep?.creci ? <p className="px-2 text-[10px] uppercase tracking-widest text-[color:var(--ov-gold)]">CRECI {currentRep.creci}</p> : null}
         <nav className="mt-6 flex-1 space-y-1">
@@ -146,11 +165,7 @@ function MembersLayout() {
             </NavLink>
           ))}
         </nav>
-        {isStaff ? (
-          <Link to="/admin" className="flex items-center gap-2 px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
-            <ShieldCheck size={16} /> Painel da gestão
-          </Link>
-        ) : null}
+        <InstallAppButton area="membros" always className="mx-2 mb-3 self-start" />
         <ThemeToggle className="mx-2 mb-2 self-start" />
         <button type="button" onClick={logout} className="flex items-center gap-2 px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
           <LogOut size={16} /> Sair
@@ -184,11 +199,6 @@ function MembersLayout() {
                 {item.label}
               </NavLink>
             ))}
-            {isStaff ? (
-              <NavLink to="/admin" className="shrink-0 rounded-full bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide">
-                Gestão
-              </NavLink>
-            ) : null}
           </div>
         </div>
         <div className="max-w-6xl px-5 py-8 sm:px-8 print:m-0 print:max-w-none print:p-0">

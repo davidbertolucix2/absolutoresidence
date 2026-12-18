@@ -13,7 +13,7 @@ export type StoredSession = { repId: string; email: string; name: string; staff:
 // MODO DEMONSTRAÇÃO: entra direto (sem login) com acesso à gestão e à área do corretor.
 // Desliga sozinho quando o login com Google está configurado (GOOGLE_CLIENT_ID na Vercel):
 // aí cada corretor e cada pessoa da YES entra com a própria conta Google.
-export let DEMO_MODE = true;
+export let DEMO_MODE = false;
 export function setDemoMode(on: boolean) {
   DEMO_MODE = on;
 }
