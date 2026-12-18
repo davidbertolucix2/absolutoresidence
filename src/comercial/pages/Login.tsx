@@ -160,7 +160,10 @@ export function LoginPage({ area }: { area?: AppArea } = {}) {
             {busy ? 'Aguarde…' : mode === 'entrar' ? 'Entrar' : 'Criar conta e continuar'}
           </button>
           <p className="mt-4 text-xs leading-relaxed text-[color:var(--ov-muted)]">
-            {google ? 'Acesso por usuário e senha fica só neste aparelho. Prefira o login com Google.' : 'Os dados ficam salvos neste navegador. Use sempre o mesmo aparelho ou exporte o backup em Conta.'}
+            {google ? 'Acesso por usuário e senha fica só neste aparelho. Prefira o login com Google.' : 'Os dados ficam salvos neste navegador. Use sempre o mesmo aparelho ou exporte o backup em Conta.'}{' '}
+            <Link to="/privacidade" className="underline">
+              Política de privacidade
+            </Link>
           </p>
           </details>
         </form>

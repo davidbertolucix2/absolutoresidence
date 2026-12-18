@@ -1,5 +1,6 @@
 import { BRAND } from './data/developments';
 import { WhatsFab, whatsHref } from './yes/YesSite';
+import { PrivacyNotice } from './yes/Privacy';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
@@ -152,6 +153,7 @@ export function SiteLayout({ children, title }: { children: ReactNode; title: st
       </motion.main>
       <Footer />
       <WhatsFab text="Olá! Tenho interesse no Absoluto Residence." />
+      <PrivacyNotice />
     </div>
   );
 }
@@ -789,7 +791,12 @@ function Footer() {
           <Link to="/" className="inline-flex items-center gap-3 text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
             Um empreendimento <img src="/img/marca/yes-logo-branca.png" alt="YES Construtora" className="h-6 w-auto" />
           </Link>
-          <span className="text-xs text-[color:var(--ov-muted)]">© {new Date().getFullYear()} YES Construtora Ltda · CNPJ 12.231.327/0001-53</span>
+          <span className="text-xs text-[color:var(--ov-muted)]">
+            © {new Date().getFullYear()} YES Construtora Ltda · CNPJ 12.231.327/0001-53 ·{' '}
+            <Link to="/privacidade" className="underline">
+              Privacidade
+            </Link>
+          </span>
         </div>
       </div>
     </footer>

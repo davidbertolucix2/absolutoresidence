@@ -7,6 +7,7 @@ import { ArrowRight, MessageCircle } from 'lucide-react';
 import { BRAND, DEVELOPMENT_LIST, type Development } from '../data/developments';
 import { AVAILABLE_UNITS, formatBRL } from '../data/units';
 import { fieldClass } from '../comercial/chrome';
+import { PrivacyNotice } from './Privacy';
 
 export const whatsHref = (text: string) => `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(text)}`;
 
@@ -30,7 +31,7 @@ function YesLogo({ height = 34 }: { height?: number }) {
   return <img src="/img/marca/yes-logo-branca.png" alt="YES Construtora" style={{ height, width: 'auto' }} />;
 }
 
-function YesLayout({ children, title }: { children: ReactNode; title: string }) {
+export function YesLayout({ children, title }: { children: ReactNode; title: string }) {
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => {
@@ -97,10 +98,14 @@ function YesLayout({ children, title }: { children: ReactNode; title: string }) 
           </div>
         </div>
         <p className="ov-wrap mt-10 text-xs text-[color:var(--ov-muted)]">
-          © {new Date().getFullYear()} YES CONSTRUTORA LTDA · CNPJ 12.231.327/0001-53 · Cachoeirinha/RS. Imagens ilustrativas.
+          © {new Date().getFullYear()} YES CONSTRUTORA LTDA · CNPJ 12.231.327/0001-53 · Cachoeirinha/RS. Imagens ilustrativas. ·{' '}
+          <Link to="/privacidade" className="underline">
+            Política de privacidade
+          </Link>
         </p>
       </footer>
       <WhatsFab text="Olá! Vim pelo site da YES Construtora." />
+      <PrivacyNotice />
     </div>
   );
 }
