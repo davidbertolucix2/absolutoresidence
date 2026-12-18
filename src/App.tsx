@@ -38,6 +38,11 @@ function ScrollManager() {
   return null;
 }
 
+function EntrarRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/membros/entrar${search}`} replace />;
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -64,7 +69,7 @@ export default function App() {
             {DEVELOPMENT_LIST.filter((d) => !d.customPage).map((d) => (
               <Route key={d.id} path={d.path} element={<DevelopmentPage dev={d} />} />
             ))}
-            <Route path="/entrar" element={<LoginPage />} />
+            <Route path="/entrar" element={<EntrarRedirect />} />
             <Route path="/membros/entrar" element={<LoginPage area="membros" />} />
             <Route path="/admin/entrar" element={<LoginPage area="admin" />} />
             <Route path="/proposta" element={<Navigate to="/membros/propostas" replace />} />

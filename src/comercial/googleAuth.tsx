@@ -18,6 +18,7 @@ export type AuthUser = {
   commercialEmail: string;
   createdAt: string;
   lastLogin: string | null;
+  invitedAt?: string | null;
 };
 
 const TOKEN_KEY = 'yes-auth-token';
@@ -44,7 +45,7 @@ export const googleClientId = () => clientId;
 export async function loadAuthConfig(): Promise<boolean> {
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 1500);
+    const timer = setTimeout(() => ctrl.abort(), 5000);
     const res = await fetch('/api/auth?config=1', { signal: ctrl.signal });
     clearTimeout(timer);
     const body = (await res.json()) as { googleClientId?: string | null };
@@ -70,7 +71,7 @@ async function post<T>(body: unknown, auth = false): Promise<{ ok: true; data: T
 }
 
 export const authApi = {
-  google: (credential: string) => post<{ token: string; user: AuthUser }>({ action: 'google', credential }),
+  google: (credential: string, area: 'admin' | 'membros') => post<{ token: string; user: AuthUser }>({ action: 'google', credential, area }),
   profile: (patch: Partial<AuthUser>) => post<{ token: string; user: AuthUser }>({ action: 'profile', ...patch }, true),
   me: async () => {
     const token = getAuthToken();
@@ -89,6 +90,15 @@ export const authApi = {
       const res = await fetch('/api/auth?users=1', { headers: authHeaders() });
       const json = await res.json();
       return res.ok ? { ok: true as const, users: json.users as AuthUser[] } : { ok: false as const, error: String(json.error) };
+    } catch (e) {
+      return { ok: false as const, error: String(e) };
+    }
+  },
+  invite: async (email: string, name: string, role: AuthUser['role']) => {
+    try {
+      const res = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ action: 'invite', email, name, role }) });
+      const json = await res.json();
+      return res.ok ? { ok: true as const, user: json.user as AuthUser } : { ok: false as const, error: String(json.error || res.statusText) };
     } catch (e) {
       return { ok: false as const, error: String(e) };
     }

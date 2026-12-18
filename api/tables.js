@@ -10,7 +10,7 @@
 //        { dev, action: 'drive-sync' }                              ler agora a tabela do Drive
 //        { action: 'drive-pause', paused }                          pausar/retomar a leitura automática do Drive
 // A tabela do Drive é conferida sozinha a cada 15 minutos (quando alguém abre o site/CRM) e todo dia pelo cron.
-import { hasRedis, isAdmin, readBody } from './_lib/redis.js';
+import { hasRedis, isAdminLive, readBody } from './_lib/redis.js';
 import { STATUSES, applyPct, getConfig, getLog, getTable, saveConfig, saveTable } from './_lib/tables.js';
 import { getSyncState, syncFromDrive, syncIfStale } from './_lib/drive-sync.js';
 
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
         return;
       }
       if (req.query.log) {
-        if (!isAdmin(req)) {
+        if (!(await isAdminLive(req))) {
           res.status(401).json({ error: 'Senha do CRM incorreta.' });
           return;
         }
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       res.status(405).json({ error: 'Método não permitido.' });
       return;
     }
-    if (!isAdmin(req)) {
+    if (!(await isAdminLive(req))) {
       res.status(401).json({ error: 'Senha do CRM incorreta.' });
       return;
     }

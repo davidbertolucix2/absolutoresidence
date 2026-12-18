@@ -42,9 +42,10 @@ async function loadLiveTable() {
   }
 }
 
-// Login com Google configurado → acaba o modo demonstração (cada um entra com a própria conta).
+// Sem modo demonstração: cada um entra com a própria conta (corretor ou gestão), sempre.
 async function loadAuth() {
-  setDemoMode(!(await loadAuthConfig()));
+  setDemoMode(false);
+  await loadAuthConfig();
 }
 
 Promise.allSettled([loadLiveTable(), loadAuth()]).finally(() => createRoot(document.getElementById('root')!).render(<App />));

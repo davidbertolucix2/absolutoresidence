@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, Sheet, Trophy, Wallet } from 'lucide-react';
-import { primaryBtn, secondaryBtn, Wordmark, YesWordmark } from '../../chrome';
+import { primaryBtn, Wordmark, YesWordmark } from '../../chrome';
+import { getAdminKey } from '../../crmApi';
+import { getAuthToken } from '../../googleAuth';
 import { useStore } from '../../store';
 import { InstallAppButton, usePwaArea } from '../../pwa';
 import { GuidedTour, HelpButton } from '../../tour';
@@ -29,18 +31,16 @@ export function AdminGate() {
   useAreaTheme();
 
   if (!session) return <Navigate to="/admin/entrar" replace state={{ from: '/admin' }} />;
-  if (!isStaff) {
+  // gestão: senha da gestão ou conta Google de gestão; conta de corretor nunca abre o painel
+  if (!isStaff || (!getAdminKey() && !getAuthToken())) {
     return (
       <div className="grid min-h-dvh place-items-center px-5">
         <div className="ov-card max-w-lg p-8">
           <Wordmark />
           <h1 className="ov-serif mt-6 text-3xl">Sem acesso</h1>
-          <p className="mt-3 text-sm text-[color:var(--ov-muted)]">O painel da gestão é só para a conta administradora.</p>
+          <p className="mt-3 text-sm text-[color:var(--ov-muted)]">O painel da gestão é exclusivo da equipe YES. Contas de corretor não abrem esta área.</p>
           <div className="mt-6 flex gap-3">
-            <Link to="/membros" className={primaryBtn}>
-              Voltar
-            </Link>
-            <button type="button" className={secondaryBtn} onClick={logout}>
+            <button type="button" className={primaryBtn} onClick={logout}>
               Sair
             </button>
           </div>
@@ -57,7 +57,6 @@ export function AdminGate() {
         <Link to="/admin" className="px-2">
           <YesWordmark sub="Gestão" />
         </Link>
-        <InstallAppButton area="admin" className="mx-2 mt-4" />
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{session.name}</p>
         <p className="px-2 text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-gold)]">Gestão</p>
         <nav className="mt-6 flex-1 space-y-1">
@@ -85,9 +84,7 @@ export function AdminGate() {
             </NavLink>
           ))}
         </nav>
-        <Link to="/membros" className="px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
-          Área do corretor
-        </Link>
+        <InstallAppButton area="admin" always className="mx-2 mb-3 self-start" />
         <ThemeToggle className="mx-2 mb-2 self-start" />
         <button type="button" onClick={logout} className="flex items-center gap-2 px-3 py-2 text-sm text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]">
           <LogOut size={16} /> Sair

@@ -5,8 +5,8 @@
 //   KV_REST_API_URL e KV_REST_API_TOKEN   (criados automaticamente pela integração Upstash/Vercel KV)
 //   CRM_ADMIN_KEY                          (senha que a gestão digita uma vez no painel)
 //
-//   POST   /api/crm                 corretor envia/atualiza a proposta (sem senha)
-//   GET    /api/crm?ids=a,b         corretor consulta a etapa das próprias propostas (sem senha)
+//   POST   /api/crm                 corretor envia/atualiza a própria proposta (sessão Google de corretor aprovado)
+//   GET    /api/crm?ids=a,b         corretor consulta a etapa das próprias propostas (sessão de corretor)
 //   GET    /api/crm?reserved=1      unidades reservadas, para bloquear na escolha (sem senha)
 //   GET    /api/crm                 gestão lista tudo            (header x-admin-key)
 //   PATCH  /api/crm                 gestão muda etapa, Pix, notas (header x-admin-key)
@@ -16,7 +16,7 @@
 // Proposta excluída vira "lápide": se o aparelho do corretor reenviar, ela não volta, e o aparelho
 // a remove ao consultar as etapas. A unidade reservada/vendida pelo CRM volta a ficar disponível.
 
-import { CRM_HASH as HASH, ADMIN_KEY, hasRedis, isAdmin, nowIso, parse, readBody, redis } from './_lib/redis.js';
+import { CRM_HASH as HASH, ADMIN_KEY, brokerSession, hasRedis, isAdminLive, nowIso, parse, readBody, redis } from './_lib/redis.js';
 import { setUnitStatus } from './_lib/tables.js';
 
 const DELETED = 'yes:crm:deleted';
@@ -46,6 +46,11 @@ export default async function handler(req, res) {
   }
   try {
     if (req.method === 'POST') {
+      const broker = await brokerSession(req);
+      if (!broker) {
+        res.status(401).json({ error: 'Só corretores aprovados enviam propostas. Entre com a sua conta Google na área do corretor.' });
+        return;
+      }
       const body = readBody(req);
       const entry = body && body.entry;
       const id = entry && entry.record && entry.record.id;
@@ -58,6 +63,11 @@ export default async function handler(req, res) {
         return;
       }
       const current = parse(await redis(['HGET', HASH, id]));
+      const owner = String(broker.email).toLowerCase();
+      if (current && current.ownerEmail && current.ownerEmail !== owner) {
+        res.status(403).json({ error: 'Esta proposta é de outro corretor.' });
+        return;
+      }
       const record = { ...entry.record };
       // número da proposta único entre todos os corretores: o servidor numera na primeira chegada
       if (current) record.number = current.record.number;
@@ -80,7 +90,7 @@ export default async function handler(req, res) {
         );
       }
       record.syncedAt = nowIso();
-      const saved = { record, client: entry.client || null, rep: entry.rep || null };
+      const saved = { record, client: entry.client || null, rep: entry.rep ? { ...entry.rep, email: owner } : { email: owner }, ownerEmail: owner };
       // dados do cliente corrigidos pela gestão não são sobrescritos por um reenvio do corretor
       if (current && current.clientEditedAt) {
         saved.client = current.client;
@@ -113,13 +123,19 @@ export default async function handler(req, res) {
         .filter(Boolean)
         .slice(0, 100);
       if (ids.length) {
+        const broker = await brokerSession(req);
+        if (!broker) {
+          res.status(401).json({ error: 'Entre com a sua conta de corretor.' });
+          return;
+        }
+        const owner = String(broker.email).toLowerCase();
         const rows = await redis(['HMGET', HASH, ...ids]);
         const gone = await redis(['HMGET', DELETED, ...ids]);
         const out = {};
         rows.forEach((raw, i) => {
           const entry = parse(raw);
           if (!entry && gone && gone[i]) out[ids[i]] = { deleted: true };
-          if (entry) {
+          if (entry && (!entry.ownerEmail || entry.ownerEmail === owner)) {
             const r = entry.record;
             out[ids[i]] = { stage: r.stage, status: r.status, pix: r.reservation && r.reservation.pix, lostReason: r.lostReason || '', commissionStatus: r.commissionStatus };
           }
@@ -127,7 +143,7 @@ export default async function handler(req, res) {
         res.status(200).json({ ok: true, statuses: out });
         return;
       }
-      if (!isAdmin(req)) {
+      if (!(await isAdminLive(req))) {
         res.status(401).json({ error: ADMIN_KEY ? 'Senha do CRM incorreta.' : 'Configure CRM_ADMIN_KEY na Vercel.' });
         return;
       }
@@ -143,7 +159,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
-      if (!isAdmin(req)) {
+      if (!(await isAdminLive(req))) {
         res.status(401).json({ error: 'Senha do CRM incorreta.' });
         return;
       }
@@ -169,7 +185,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
-      if (!isAdmin(req)) {
+      if (!(await isAdminLive(req))) {
         res.status(401).json({ error: 'Senha do CRM incorreta.' });
         return;
       }

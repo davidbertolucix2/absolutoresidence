@@ -17,6 +17,13 @@ export function getAdminKey(): string {
     return '';
   }
 }
+export function clearAdminKey() {
+  try {
+    localStorage.removeItem(KEY_STORAGE);
+  } catch {
+    /* sem storage */
+  }
+}
 export function setAdminKey(key: string) {
   try {
     localStorage.setItem(KEY_STORAGE, key);
