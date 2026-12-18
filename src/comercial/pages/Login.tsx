@@ -5,7 +5,7 @@ import { formatPhone } from '../format';
 import { useStore } from '../store';
 import { InstallAppButton, usePwaArea, type AppArea } from '../pwa';
 import { useAreaTheme } from '../theme';
-import { GoogleButton, authApi, googleClientId } from '../googleAuth';
+import { GoogleButton, authApi, getAuthToken, googleClientId } from '../googleAuth';
 import { getUnit, KIND_LABEL } from '../../data/units';
 
 export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
@@ -36,7 +36,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
   usePwaAreaIf(area);
 
   // sessão da outra área não serve aqui: mostra o login desta área
-  const wrongArea = session && (isAdminArea ? !session.staff : session.staff);
+  const wrongArea = session && (isAdminArea ? !session.staff : session.staff && !getAuthToken());
   if (session && !wrongArea) return <Navigate to={from} replace />;
 
   const onGoogle = async (credential: string) => {

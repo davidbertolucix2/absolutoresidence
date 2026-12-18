@@ -57,12 +57,13 @@ async function liveUser(s) {
   return parse(await redis(['HGET', 'yes:users', String(s.email).toLowerCase()]));
 }
 
-// Corretor: só sessão Google de corretor aprovado. A senha da gestão e contas da gestão NÃO entram aqui.
+// Área do corretor: sessão Google de corretor ou de gestão, aprovada no banco agora.
+// A senha geral da gestão NÃO serve aqui (não tem dono para a carteira nem para as propostas).
 export const brokerSession = async (req) => {
   const s = sessionOf(req);
-  if (!s || s.role !== 'corretor') return null;
+  if (!s || !['corretor', 'gestao'].includes(s.role)) return null;
   const u = await liveUser(s);
-  return u && u.role === 'corretor' && u.status === 'aprovado' ? s : null;
+  return u && ['corretor', 'gestao'].includes(u.role) && u.status === 'aprovado' ? s : null;
 };
 
 // Gestão: senha da gestão, ou sessão Google de quem é gestão aprovada no banco agora.
