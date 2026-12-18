@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
+import fs from 'fs';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -15,10 +16,12 @@ export default defineConfig(({ mode }) => {
         // já no carregamento: o Chrome/Android avalia a instalação na hora e oferece o "Instalar" nativo.
         // O site público continua com o index.html sem manifesto (não é instalável).
         name: 'pwa-area-html',
-        generateBundle(_, bundle) {
-          const index = bundle['index.html'];
-          if (!index || index.type !== 'asset') return;
-          const html = String(index.source);
+        enforce: 'post',
+        writeBundle(options) {
+          const dir = options.dir || path.resolve(__dirname, 'dist');
+          const file = path.join(dir, 'index.html');
+          if (!fs.existsSync(file)) return;
+          const html = fs.readFileSync(file, 'utf8');
           for (const [area, title] of [
             ['admin', 'YES Gestão'],
             ['membros', 'YES Corretor'],
@@ -34,7 +37,7 @@ export default defineConfig(({ mode }) => {
             const out = html
               .replace('<link rel="apple-touch-icon" href="/img/marca/yes-icone-180.png" />', `<link rel="apple-touch-icon" href="/${area}/apple-touch-icon.png" data-pwa="1" />`)
               .replace('</head>', `    ${tags}\n  </head>`);
-            this.emitFile({ type: 'asset', fileName: `${area}.html`, source: out });
+            fs.writeFileSync(path.join(dir, `${area}.html`), out);
           }
         },
       },
