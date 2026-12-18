@@ -19,7 +19,7 @@ export function AdminCadastros() {
       <p className="ov-kicker">Acessos</p>
       <h1 className="ov-serif mt-2 text-4xl">Corretores e equipe</h1>
       <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
-        Convide corretores e a equipe YES pelo e-mail Google. Quem se cadastra sozinho na área do corretor aparece aqui para a YES aprovar. A área do corretor e o painel da gestão são separados: cada conta abre só a sua.
+        Corretores entram sozinhos com a conta Google, sem precisar de aprovação, e aparecem aqui; bloqueie quem não deve vender. A equipe da gestão entra só por convite. A área do corretor e o painel da gestão são separados: cada conta abre só a sua.
       </p>
       <AcessosGoogle />
       <p className="ov-kicker mt-10">Cadastros antigos (usuário e senha, só neste aparelho)</p>

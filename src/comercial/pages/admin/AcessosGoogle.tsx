@@ -110,7 +110,7 @@ function inviteText(role: AuthUser['role'], name: string, link: string) {
 function InviteForm({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<AuthUser['role']>('corretor');
+  const role: AuthUser['role'] = 'gestao';
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<{ email: string; name: string; role: AuthUser['role']; link: string } | null>(null);
   const [error, setError] = useState('');
@@ -119,7 +119,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (role === 'gestao' && !window.confirm(`Dar acesso ao painel da gestão (CRM, contratos, tabela, comissões) para ${email}?`)) return;
+    if (!window.confirm(`Dar acesso ao painel da gestão (CRM, contratos, tabela, comissões) para ${email}?`)) return;
     setBusy(true);
     const r = await authApi.invite(email.trim(), name.trim(), role);
     setBusy(false);
@@ -139,12 +139,13 @@ function InviteForm({ onDone }: { onDone: () => void }) {
   return (
     <section className="ov-card mt-8 space-y-4 p-5">
       <div>
-        <p className="ov-serif text-xl">Convidar</p>
+        <p className="ov-serif text-xl">Convidar para a equipe da gestão</p>
         <p className="mt-1 text-sm text-[color:var(--ov-muted)]">
-          Corretor parceiro ou alguém da equipe YES. O e-mail precisa ser uma conta Google (Gmail ou e-mail da empresa no Google). Quem é convidado já entra aprovado.
+          Para funcionários da YES que vão usar este painel. O e-mail precisa ser uma conta Google (Gmail ou e-mail da empresa no Google). Corretores não precisam de convite:
+          entram sozinhos com Google na área do corretor.
         </p>
       </div>
-      <form onSubmit={submit} className="grid gap-3 md:grid-cols-[1.2fr_1fr_auto_auto] md:items-end">
+      <form onSubmit={submit} className="grid gap-3 md:grid-cols-[1.2fr_1fr_auto] md:items-end">
         <label className="block">
           <span className={labelClass}>E-mail Google</span>
           <input className={fieldClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@gmail.com" required />
@@ -152,13 +153,6 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         <label className="block">
           <span className={labelClass}>Nome (opcional)</span>
           <input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className={labelClass}>Acesso</span>
-          <select className={fieldClass} value={role} onChange={(e) => setRole(e.target.value as AuthUser['role'])}>
-            <option value="corretor">Corretor</option>
-            <option value="gestao">Equipe YES (gestão)</option>
-          </select>
         </label>
         <button type="submit" className={primaryBtn} disabled={busy}>
           {busy ? 'Convidando…' : 'Convidar'}
@@ -168,7 +162,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       {sent ? (
         <div className="space-y-3 rounded-2xl border border-[color:var(--ov-line)] p-4 text-sm">
           <p>
-            <b>{sent.email}</b> liberado como <b>{sent.role === 'gestao' ? 'equipe YES (gestão)' : 'corretor'}</b>. Envie o convite:
+            <b>{sent.email}</b> liberado no painel da gestão. Envie o convite:
           </p>
           <p className="rounded-xl bg-white/5 p-3 text-[color:var(--ov-muted)]">{text}</p>
           <div className="flex flex-wrap gap-2">

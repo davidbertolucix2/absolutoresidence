@@ -54,7 +54,7 @@ export const DEVELOPMENTS: Record<DevelopmentId, Development> = {
     hasTable: false,
     status: '10 apartamentos de 70 m²',
     note: 'Tabela ainda não cadastrada: informe a unidade e o valor combinado. A gestão valida no CRM.',
-    cover: '',
+    cover: '/prime/capa.jpg',
     path: '/prime',
     tagline: 'Alto padrão em Campo Bom: 2 dormitórios com suíte, sacada com churrasqueira e seis espaços de lazer.',
     customPage: true,
