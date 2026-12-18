@@ -11,6 +11,13 @@ type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ 
 let deferred: PromptEvent | null = null;
 const listeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
+  // evento capturado pelo HTML da área antes do app carregar
+  const early = (window as { __yesInstall?: PromptEvent | null }).__yesInstall;
+  if (early) deferred = early;
+  window.addEventListener('yes-installable', () => {
+    deferred = (window as { __yesInstall?: PromptEvent | null }).__yesInstall ?? deferred;
+    listeners.forEach((fn) => fn());
+  });
   window.addEventListener('beforeinstallprompt', (e) => {
     // só oferecemos instalação dentro das áreas do app
     if (!/^\/(membros|admin)(\/|$)/.test(window.location.pathname)) return;
@@ -87,9 +94,15 @@ export function InstallAppButton({ area, className = '', always = false }: { are
         data-tour="install"
         className={`inline-flex items-center gap-2 rounded-full bg-[color:var(--ov-gold)] px-4 py-2 text-xs font-semibold text-[#14110c] ${className}`}
         onClick={async () => {
+          // o navegador pode liberar a instalação alguns segundos depois de abrir a página
+          if (!deferred && !isIos()) {
+            for (let i = 0; i < 15 && !deferred; i++) await new Promise((r) => setTimeout(r, 100));
+          }
           if (deferred) {
-            await deferred.prompt();
+            const ev = deferred;
             deferred = null;
+            (window as { __yesInstall?: PromptEvent | null }).__yesInstall = null;
+            await ev.prompt();
             force((n) => n + 1);
           } else if (isIos()) setIosHelp(true);
           else setDeskHelp(true);
