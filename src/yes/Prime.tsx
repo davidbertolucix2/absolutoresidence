@@ -86,19 +86,19 @@ export function PrimePage() {
         </div>
       </section>
 
-      <section className="ov-wrap py-24">
+      <section className="ov-wrap py-16 md:py-24">
         <p className="ov-kicker">Diferenciais</p>
         <h2 className="ov-serif mt-3 max-w-3xl text-4xl sm:text-5xl">Seis opções Prime de conforto, lazer e convívio com a família.</h2>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 md:mt-12 lg:grid-cols-3">
           {LAZER.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="ov-card p-6">
-              <Icon className="text-[color:var(--ov-gold-2)]" size={28} strokeWidth={1.5} />
-              <h3 className="ov-serif mt-4 text-2xl">{title}</h3>
-              <p className="mt-2 text-sm text-[color:var(--ov-cream)]/70">{text}</p>
+            <div key={title} className="ov-card p-4 sm:p-6">
+              <Icon className="text-[color:var(--ov-gold-2)]" size={24} strokeWidth={1.5} />
+              <h3 className="ov-serif mt-3 text-lg leading-tight sm:mt-4 sm:text-2xl">{title}</h3>
+              <p className="mt-1.5 text-xs text-[color:var(--ov-cream)]/70 sm:mt-2 sm:text-sm">{text}</p>
             </div>
           ))}
         </div>
-        <div className="mt-14 grid gap-8 md:grid-cols-3">
+        <div className="mt-10 grid gap-6 md:mt-14 md:grid-cols-3 md:gap-8">
           {DIFERENCIAIS.map((d) => (
             <div key={d.title} className="border-l border-[color:var(--ov-gold)]/40 pl-5">
               <p className="ov-kicker">{d.title}</p>
@@ -108,7 +108,7 @@ export function PrimePage() {
         </div>
       </section>
 
-      <section className="border-y border-[color:var(--ov-line)] bg-[#0f1218] py-24">
+      <section className="border-y border-[color:var(--ov-line)] bg-[#0f1218] py-16 md:py-24">
         <div className="ov-wrap grid gap-12 md:grid-cols-2">
           <div>
             <p className="ov-kicker">Estilo de vida</p>
@@ -141,7 +141,7 @@ export function PrimePage() {
       </section>
 
       {gallery.length > 0 && (
-        <section className="ov-wrap py-24">
+        <section className="ov-wrap py-16 md:py-24">
           <p className="ov-kicker">Galeria</p>
           <h2 className="ov-serif mt-3 text-4xl sm:text-5xl">Descubra os espaços internos.</h2>
           <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -156,7 +156,7 @@ export function PrimePage() {
         </section>
       )}
 
-      <section className="ov-wrap grid gap-10 py-24 md:grid-cols-2">
+      <section className="ov-wrap grid gap-10 py-16 md:py-24 md:grid-cols-2">
         <div>
           <p className="ov-kicker">Localização privilegiada</p>
           <h2 className="ov-serif mt-3 text-4xl sm:text-5xl">No coração de Campo Bom.</h2>
@@ -167,14 +167,14 @@ export function PrimePage() {
         </div>
         <iframe
           title="Mapa do Prime Residence"
-          className="h-[340px] w-full rounded-3xl border border-[color:var(--ov-line)] grayscale-[40%]"
+          className="h-[260px] w-full rounded-3xl sm:h-[340px] border border-[color:var(--ov-line)] grayscale-[40%]"
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           src={`https://maps.google.com/maps?q=${encodeURIComponent(PRIME.mapQuery)}&z=16&output=embed`}
         />
       </section>
 
-      <section className="border-t border-[color:var(--ov-line)] bg-[#0f1218] py-24">
+      <section className="border-t border-[color:var(--ov-line)] bg-[#0f1218] py-16 md:py-24">
         <div className="ov-wrap grid gap-10 md:grid-cols-[1fr_420px]">
           <div>
             <p className="ov-kicker">Agende uma visita</p>

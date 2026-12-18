@@ -3,7 +3,7 @@
 // a do Absoluto é a landing própria (/absoluto); os demais usam a página padrão abaixo (/prime, …).
 import { FormEvent, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, MessageCircle } from 'lucide-react';
+import { ArrowRight, Menu, MessageCircle, X } from 'lucide-react';
 import { BRAND, DEVELOPMENT_LIST, type Development } from '../data/developments';
 import { AVAILABLE_UNITS, formatBRL } from '../data/units';
 import { fieldClass } from '../comercial/chrome';
@@ -34,6 +34,8 @@ function YesLogo({ height = 34 }: { height?: number }) {
 export function YesLayout({ children, title }: { children: ReactNode; title: string }) {
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [pathname]);
   useEffect(() => {
     document.title = title;
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -60,17 +62,54 @@ export function YesLayout({ children, title }: { children: ReactNode; title: str
             </a>
           </nav>
           <div className="flex items-center gap-2">
-            <Link to="/entrar" className="hidden text-[13px] font-medium text-[color:var(--ov-cream)]/70 hover:text-[color:var(--ov-cream)] sm:inline">
+            <Link to="/entrar" className="hidden text-[13px] font-medium text-[color:var(--ov-cream)]/70 hover:text-[color:var(--ov-cream)] md:inline">
               Área do corretor
             </Link>
             <a href={whatsHref('Olá! Vim pelo site da YES Construtora.')} target="_blank" rel="noreferrer" className="ov-btn ov-btn-gold whitespace-nowrap !px-4 !py-2 text-xs sm:text-sm">
-              Fale com o comercial
+              <span className="sm:hidden">Comercial</span>
+              <span className="hidden sm:inline">Fale com o comercial</span>
             </a>
+            <button
+              type="button"
+              aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+              className="grid h-10 w-10 place-items-center rounded-full border border-[color:var(--ov-line)] bg-black/30 md:hidden"
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
           </div>
         </div>
       </header>
+      {menuOpen ? (
+        <div className="fixed inset-0 z-[25] bg-black/70 backdrop-blur-sm md:hidden" onClick={() => setMenuOpen(false)}>
+          <nav
+            className="absolute inset-x-3 top-[80px] space-y-1 rounded-3xl border border-[color:var(--ov-line)] bg-[#0f1218] p-3 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {[
+              ...DEVELOPMENT_LIST.map((d) => ({ to: d.path, label: d.name, sub: d.city })),
+              { to: '/#sobre', label: 'A construtora', sub: 'Do projeto às chaves' },
+              { to: '/#contato', label: 'Contato', sub: `WhatsApp ${BRAND.phoneLabel}` },
+              { to: '/entrar', label: 'Área do corretor', sub: 'Propostas, reservas e material' },
+            ].map((item) =>
+              item.to.startsWith('/#') ? (
+                <a key={item.to} href={item.to} onClick={() => setMenuOpen(false)} className="block rounded-2xl px-4 py-3 active:bg-white/5">
+                  <span className="block text-base font-semibold">{item.label}</span>
+                  <span className="block text-xs text-[color:var(--ov-muted)]">{item.sub}</span>
+                </a>
+              ) : (
+                <Link key={item.to} to={item.to} onClick={() => setMenuOpen(false)} className="block rounded-2xl px-4 py-3 active:bg-white/5">
+                  <span className="block text-base font-semibold">{item.label}</span>
+                  <span className="block text-xs text-[color:var(--ov-muted)]">{item.sub}</span>
+                </Link>
+              ),
+            )}
+          </nav>
+        </div>
+      ) : null}
       <main>{children}</main>
-      <footer id="contato" className="border-t border-[color:var(--ov-line)] py-14">
+      <footer id="contato" className="border-t border-[color:var(--ov-line)] pb-24 pt-14 md:pb-14">
         <div className="ov-wrap grid gap-10 md:grid-cols-[1.2fr_1fr_1fr]">
           <div>
             <YesLogo height={52} />
@@ -146,7 +185,7 @@ export function YesHome() {
       <section className="relative flex min-h-[92vh] items-end overflow-hidden">
         <img src="/img/hero-noturna.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ov-bg)] via-black/40 to-black/30" />
-        <div className="ov-wrap relative z-10 pb-20 pt-40">
+        <div className="ov-wrap relative z-10 pb-14 pt-32 md:pb-20 md:pt-40">
           <p className="ov-kicker">YES Construtora</p>
           <h1 className="ov-serif mt-4 max-w-4xl text-5xl leading-[1.02] sm:text-7xl">Construímos para quem quer mais.</h1>
           <p className="mt-6 max-w-2xl text-lg text-[color:var(--ov-cream)]/80">Referência em construção de alto padrão. Residencial, comercial e industrial.</p>
@@ -161,7 +200,7 @@ export function YesHome() {
         </div>
       </section>
 
-      <section id="empreendimentos" className="ov-wrap scroll-mt-24 py-24">
+      <section id="empreendimentos" className="ov-wrap scroll-mt-24 py-16 md:py-24">
         <p className="ov-kicker">Empreendimentos</p>
         <h2 className="ov-serif mt-3 text-4xl sm:text-5xl">Onde estamos construindo</h2>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
@@ -171,7 +210,7 @@ export function YesHome() {
         </div>
       </section>
 
-      <section id="sobre" className="scroll-mt-24 border-y border-[color:var(--ov-line)] bg-[#0f1218] py-24">
+      <section id="sobre" className="scroll-mt-24 border-y border-[color:var(--ov-line)] bg-[#0f1218] py-16 md:py-24">
         <div className="ov-wrap grid gap-12 md:grid-cols-[1fr_1fr]">
           <div>
             <p className="ov-kicker">A construtora</p>
@@ -198,7 +237,7 @@ export function YesHome() {
         </div>
       </section>
 
-      <section className="ov-wrap py-24 text-center">
+      <section className="ov-wrap py-16 md:py-24 text-center">
         <p className="ov-kicker justify-center">Corretores parceiros</p>
         <h2 className="ov-serif mx-auto mt-3 max-w-3xl text-4xl sm:text-5xl">Venda YES com proposta, reserva e Pix na palma da mão.</h2>
         <p className="mx-auto mt-5 max-w-xl text-[color:var(--ov-cream)]/75">Disponibilidade em tempo real, material atualizado do Drive e comissão de 8%.</p>
@@ -228,7 +267,7 @@ export function DevelopmentPage({ dev }: { dev: Development }) {
       <section className="relative flex min-h-[80vh] items-end overflow-hidden">
         {dev.cover ? <img src={dev.cover} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,rgba(201,169,110,.22),transparent_55%),#0b0d12]" />}
         <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ov-bg)] via-black/30 to-transparent" />
-        <div className="ov-wrap relative z-10 pb-20 pt-40">
+        <div className="ov-wrap relative z-10 pb-14 pt-32 md:pb-20 md:pt-40">
           <p className="ov-kicker">
             YES Construtora · {dev.city} · {dev.status}
           </p>
@@ -236,7 +275,7 @@ export function DevelopmentPage({ dev }: { dev: Development }) {
           <p className="mt-5 max-w-2xl text-lg text-[color:var(--ov-cream)]/80">{dev.tagline}</p>
         </div>
       </section>
-      <section className="ov-wrap grid gap-10 py-20 md:grid-cols-[1fr_420px]">
+      <section className="ov-wrap grid gap-10 py-14 md:py-20 md:grid-cols-[1fr_420px]">
         <div>
           <p className="ov-kicker">Lista de interesse</p>
           <h2 className="ov-serif mt-3 text-4xl">Seja o primeiro a conhecer.</h2>

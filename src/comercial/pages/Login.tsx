@@ -78,8 +78,8 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
   return (
     <div className="ab-auth">
       <div className="ab-auth-photo" aria-hidden="true" />
-      <div className="relative z-10 grid min-h-dvh place-items-center px-5 py-10">
-        <form className="ov-card ab-glass w-full max-w-md p-7 sm:p-8" onSubmit={submit}>
+      <div className="relative z-10 grid min-h-dvh grid-cols-[minmax(0,1fr)] place-items-center px-4 py-10 sm:px-5">
+        <form className="ov-card ab-glass w-full min-w-0 max-w-md p-5 sm:p-8" onSubmit={submit}>
           <YesWordmark sub={isAdminArea ? 'Gestão' : 'Corretores'} />
           <p className="ov-kicker mt-7 !flex">{isAdminArea ? 'Painel da gestão' : 'Área do corretor'}</p>
           <h1 className="ov-serif mt-3 text-3xl">{isAdminArea ? 'Gestão YES' : mode === 'entrar' ? 'Bem-vindo de volta' : 'Crie seu acesso'}</h1>
@@ -97,7 +97,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
           ) : null}
 
           {google ? (
-            <div className="mt-6 space-y-3 rounded-2xl border border-[color:var(--ov-line)] p-5 text-center">
+            <div className="mt-6 min-w-0 space-y-3 rounded-2xl border border-[color:var(--ov-line)] p-4 text-center sm:p-5">
               <p className="text-sm">
                 {isAdminArea
                   ? 'Entre com a conta Google que a gestão convidou.'
