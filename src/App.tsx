@@ -21,6 +21,7 @@ import { MembersAccount } from './comercial/pages/members/Account';
 import { MembersMaterials } from './comercial/pages/members/Materials';
 import { HomePage, LazerPage, LocalizacaoPage, ProjetoPage, UnidadesPage } from './Landing';
 import { DevelopmentPage, YesHome } from './yes/YesSite';
+import { PrimePage } from './yes/Prime';
 import { PrivacyPage } from './yes/Privacy';
 import { DEVELOPMENT_LIST } from './data/developments';
 
@@ -51,6 +52,11 @@ export default function App() {
             <Route path="/absoluto/lazer" element={<LazerPage />} />
             <Route path="/absoluto/unidades" element={<UnidadesPage />} />
             <Route path="/absoluto/localizacao" element={<LocalizacaoPage />} />
+            <Route path="/prime" element={<PrimePage />} />
+            {/* endereços do site antigo da YES (construtorayes.com.br) */}
+            {['/primeresidence', '/prime-residence'].map((p) => (
+              <Route key={p} path={p} element={<Navigate to="/prime" replace />} />
+            ))}
             {/* endereços antigos do site do Absoluto */}
             {['projeto', 'lazer', 'unidades', 'localizacao'].map((p) => (
               <Route key={p} path={`/${p}`} element={<Navigate to={`/absoluto/${p}`} replace />} />
