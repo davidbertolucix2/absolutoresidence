@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BuildingMirror } from '../../BuildingMirror';
 import { Link } from 'react-router-dom';
-import { applyLiveTable, FLOORS, formatBRL, KIND_SHORT, tableMeta, UNITS, type UnitKind, type UnitStatus } from '../../../data/units';
+import { applyLiveTable, formatBRL, KIND_SHORT, tableMeta, UNITS, type UnitKind, type UnitStatus } from '../../../data/units';
 import { contractCommission } from '../../commission';
 import { useStore } from '../../store';
 import { YesWordmark } from '../../chrome';
@@ -186,26 +187,15 @@ export function AdminOverview() {
           </p>
         </section>
 
-        {/* mapa por andar */}
-        <section className="ov-card p-5">
-          <div className="flex items-center justify-between">
+        {/* espelho do prédio */}
+        <section className="ov-card p-5 xl:col-span-2">
+          <div className="mb-4 flex items-center justify-between">
             <h2 className="ov-serif text-2xl">Espelho de vendas</h2>
             <Link to="/admin/tabela" className="text-xs font-semibold text-[color:var(--ov-gold-2)]">
               Editar tabela →
             </Link>
           </div>
-          <div className="mt-4 grid gap-1">
-            {[...FLOORS].reverse().map((f) => (
-              <div key={f} className="grid grid-cols-[34px_repeat(6,1fr)] items-center gap-1 text-[10px]">
-                <span className="text-right text-[color:var(--ov-muted)]">{f}º</span>
-                {UNITS.filter((u) => u.floor === f).map((u) => (
-                  <span key={u.id} className="rounded px-1 py-1.5 text-center font-semibold text-[#14110c]" style={{ background: TONE[u.status], color: u.status === 'vendido' ? '#b8bcc4' : '#14110c' }} title={`${u.id} · ${u.status}${u.price ? ` · ${formatBRL(u.price)}` : ''}`}>
-                    {u.id}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
+          <BuildingMirror adminHref="/admin/tabela" />
         </section>
 
         {/* funil */}
