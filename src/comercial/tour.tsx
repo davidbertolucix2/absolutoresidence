@@ -154,7 +154,7 @@ export function GuidedTour({ area, user, name }: { area: TourArea; user: string;
     const video = WELCOME_VIDEO[area];
     return (
       <div className="fixed inset-0 z-[95] grid place-items-center bg-black/80 p-4" role="dialog" aria-modal="true">
-        <div className="ov-card w-full max-w-lg space-y-4 p-6 sm:p-8">
+        <div className="ov-card w-full max-w-lg space-y-4 !bg-[color:var(--ov-bg-2)] p-6 sm:p-8">
           <p className="ov-kicker">{area === 'admin' ? 'Painel da gestão' : 'Área do corretor'}</p>
           <h2 className="ov-serif text-3xl">Bem-vindo{name ? `, ${name.split(' ')[0]}` : ''}!</h2>
           <p className="text-sm text-[color:var(--ov-muted)]">
@@ -219,7 +219,7 @@ export function GuidedTour({ area, user, name }: { area: TourArea; user: string;
       ) : (
         <div className="absolute inset-0 bg-black/70" />
       )}
-      <div className="ov-card absolute space-y-3 p-5 shadow-2xl transition-all duration-300" style={{ top: cardTop, left: cardLeft, width: cardW }}>
+      <div className="ov-card absolute space-y-3 !bg-[color:var(--ov-bg-2)] p-5 shadow-2xl transition-all duration-300" style={{ top: cardTop, left: cardLeft, width: cardW }}>
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[color:var(--ov-gold)]">
           {i + 1} de {visible.length}
         </p>
@@ -256,7 +256,7 @@ export function HelpButton({ className = '' }: { className?: string }) {
       </button>
       {open ? (
         <div className="fixed inset-0 z-[90] flex items-end justify-end bg-black/50 p-4 sm:items-center sm:justify-center" onClick={() => setOpen(false)}>
-          <div className="ov-card w-full max-w-md space-y-3 p-6" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Ajuda">
+          <div className="ov-card w-full max-w-md space-y-3 !bg-[color:var(--ov-bg-2)] p-6" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Ajuda">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="ov-kicker">Ajuda</p>

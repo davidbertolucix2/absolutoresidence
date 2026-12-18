@@ -1,7 +1,11 @@
 // Assinatura da reserva: o cliente confirma nome e CPF e escolhe um estilo de assinatura
 // (o nome escrito em letra cursiva), ou desenha com o dedo se preferir.
 import { useEffect, useMemo, useState } from 'react';
-import { fieldClass, labelClass, primaryBtn } from './chrome';
+import { primaryBtn } from './chrome';
+
+// o quadro da reserva é sempre "papel" claro, nos dois temas
+const paperField = 'w-full rounded-xl border border-black/20 bg-white px-4 py-3 text-sm text-[#16120c] placeholder:text-black/40';
+const paperLabel = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#16120c]/60';
 import { formatCpf } from './format';
 import { SignaturePad } from './SignaturePad';
 
@@ -102,12 +106,12 @@ export function SignatureField({
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
         <label className="block">
-          <span className={labelClass}>Nome completo do cliente</span>
-          <input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+          <span className={paperLabel}>Nome completo do cliente</span>
+          <input className={paperField} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         </label>
         <label className="block">
-          <span className={labelClass}>CPF</span>
-          <input className={fieldClass} value={cpf} onChange={(e) => setCpf(formatCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" />
+          <span className={paperLabel}>CPF</span>
+          <input className={paperField} value={cpf} onChange={(e) => setCpf(formatCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" />
           {cpf.replace(/\D/g, '').length === 11 && !cpfOk ? <span className="mt-1 block text-xs text-[color:var(--ov-danger)]">CPF inválido</span> : null}
         </label>
       </div>
