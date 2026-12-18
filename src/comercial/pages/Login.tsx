@@ -101,7 +101,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
               <p className="text-sm">
                 {isAdminArea
                   ? 'Entre com a conta Google que a gestão convidou.'
-                  : 'Entre com a sua conta Google. Cada corretor tem o próprio acesso; a YES aprova o primeiro acesso.'}
+                  : 'Entre com a sua conta Google: o acesso de corretor é liberado na hora.'}
               </p>
               <GoogleButton onCredential={(c) => void onGoogle(c)} />
               {busy ? <p className="text-xs text-[color:var(--ov-muted)]">Conferindo…</p> : null}

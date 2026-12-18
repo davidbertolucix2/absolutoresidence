@@ -6,13 +6,14 @@
 //   POST /api/auth { action: 'profile', ... } (Bearer) o próprio usuário completa nome, telefone, CRECI, banco
 //   GET  /api/auth?users=1                (gestão)     lista de acessos
 //   POST /api/auth { action: 'set', email, status?, role? }  (gestão) aprova, bloqueia, torna gestão
-//   POST /api/auth { action: 'invite', email, name?, role }   (gestão) convida: o e-mail já entra aprovado
+//   POST /api/auth { action: 'invite', email, name? }         (gestão) convida alguém para a equipe da gestão
 //
 // Áreas separadas: { action: 'google', area: 'admin' } só aceita conta da gestão aprovada;
 // area 'membros' só aceita corretor. A sessão leva o papel, e cada API confere o papel no servidor.
 //
-// Usuários em "yes:users" (e-mail → cadastro). Quem está em ADMIN_EMAILS entra já como gestão aprovada;
-// os demais entram como corretor "pendente" até a gestão aprovar no painel (Corretores).
+// Usuários em "yes:users" (e-mail → cadastro). Quem está em ADMIN_EMAILS ou foi convidado pela gestão
+// entra como gestão. Qualquer outra conta Google entra na área do corretor já liberada (sem aprovação);
+// a gestão pode bloquear quem não deve vender.
 import { createPublicKey, createVerify } from 'node:crypto';
 import { hasRedis, isAdminLive, nowIso, parse, readBody, redis } from './_lib/redis.js';
 import { sessionOf, signSession } from './_lib/session.js';
@@ -128,8 +129,10 @@ export default async function handler(req, res) {
         return;
       }
       if (!u) {
-        u = { email, name: g.name || email, fullName: g.name || '', picture: g.picture || null, role: isBoss ? 'gestao' : 'corretor', status: isBoss ? 'aprovado' : 'pendente', createdAt: now };
+        u = { email, name: g.name || email, fullName: g.name || '', picture: g.picture || null, role: isBoss ? 'gestao' : 'corretor', status: 'aprovado', createdAt: now };
       }
+      // corretor não precisa de aprovação: só fica de fora quem a gestão bloqueou
+      if (u.role === 'corretor' && u.status === 'pendente') u.status = 'aprovado';
       if (isBoss) {
         u.role = 'gestao';
         u.status = 'aprovado';
@@ -186,7 +189,7 @@ export default async function handler(req, res) {
         res.status(400).json({ error: 'E-mail inválido.' });
         return;
       }
-      const role = body.role === 'gestao' ? 'gestao' : 'corretor';
+      const role = 'gestao'; // convite é só para a equipe da gestão; corretor entra sozinho com Google
       const now = nowIso();
       const u = (await getUser(email)) || { email, name: '', fullName: '', picture: null, createdAt: now };
       const name = String(body.name || '').trim().slice(0, 120);

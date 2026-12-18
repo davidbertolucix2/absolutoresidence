@@ -1,10 +1,11 @@
 // Página do Prime Residence (Campo Bom/RS), com o conteúdo do site antigo da YES (construtorayes.com.br/primeresidence).
-// Fotos e vídeo: basta colocar os arquivos em public/prime/ e listar em PRIME_MEDIA abaixo; sem eles a página continua completa.
+// Abertura: órbita do prédio controlada pela rolagem e pelo arrasto (PrimeOrbit, quadros em public/prime/orbita/).
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Baby, Bike, Car, Download, Dumbbell, FileText, Flame, Instagram, Leaf, MapPin, MessageCircle, Sun, UtensilsCrossed } from 'lucide-react';
 import { fieldClass } from '../comercial/chrome';
 import { YesLayout } from './YesSite';
+import { PrimeOrbit } from './PrimeOrbit';
 
 export const PRIME = {
   whatsapp: '5551998403586',
@@ -16,10 +17,8 @@ export const PRIME = {
   memorial: '/prime/memorial-descritivo.pdf',
 };
 
-/** Mídia do empreendimento (arquivos em public/prime/). Vazio = a página usa o fundo gráfico. */
-export const PRIME_MEDIA: { video: string; poster: string; gallery: { src: string; label: string }[] } = {
-  video: '', // ex.: '/prime/video.mp4' (vídeo de 10 s do site antigo)
-  poster: '',
+/** Galeria (arquivos em public/prime/). Vazia = a seção não aparece. */
+export const PRIME_MEDIA: { gallery: { src: string; label: string }[] } = {
   gallery: [],
 };
 
@@ -55,34 +54,26 @@ export function PrimePage() {
     e.preventDefault();
     window.open(primeWhats(`Olá! Sou ${name || 'interessado(a)'}${phone ? ` (${phone})` : ''} e quero garantir minha unidade no Prime Residence.`), '_blank', 'noopener');
   };
-  const { video, poster, gallery } = PRIME_MEDIA;
+  const { gallery } = PRIME_MEDIA;
 
   return (
     <YesLayout title="Prime Residence — YES Construtora · Campo Bom/RS">
-      <section className="relative flex min-h-[88vh] items-end overflow-hidden">
-        {video ? (
-          <video className="absolute inset-0 h-full w-full object-cover" src={video} poster={poster || undefined} autoPlay muted loop playsInline />
-        ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_15%,rgba(201,169,110,.28),transparent_55%),radial-gradient(ellipse_at_10%_90%,rgba(201,169,110,.12),transparent_50%),#0b0d12]" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[color:var(--ov-bg)] via-black/35 to-black/20" />
-        <div className="ov-wrap relative z-10 pb-20 pt-40">
-          <p className="ov-kicker">YES Construtora · Campo Bom/RS</p>
-          <h1 className="ov-serif mt-4 text-6xl leading-[0.98] sm:text-8xl">Prime Residence</h1>
-          <p className="mt-5 max-w-2xl text-xl text-[color:var(--ov-cream)]/85">Inovação e eficiência em viver bem.</p>
-          <p className="mt-3 max-w-2xl text-[color:var(--ov-cream)]/70">
-            Empreendimento de alto padrão em Campo Bom/RS, pensado a partir do que os clientes mais pedem: qualidade de vida.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <a href={primeWhats(HELLO)} target="_blank" rel="noreferrer" className="ov-btn ov-btn-gold">
-              Quero mais informações
-            </a>
-            <a href={PRIME.memorial} target="_blank" rel="noreferrer" className="ov-btn ov-btn-ghost">
-              <FileText size={16} /> Ficha técnica
-            </a>
-          </div>
+      <PrimeOrbit>
+        <p className="ov-kicker">YES Construtora · Campo Bom/RS</p>
+        <h1 className="ov-serif mt-4 text-5xl leading-[0.98] sm:text-7xl lg:text-8xl">Prime Residence</h1>
+        <p className="mt-5 max-w-xl text-xl text-[color:var(--ov-cream)]/85">Inovação e eficiência em viver bem.</p>
+        <p className="mt-3 hidden max-w-xl text-[color:var(--ov-cream)]/70 sm:block">
+          Empreendimento de alto padrão em Campo Bom/RS, pensado a partir do que os clientes mais pedem: qualidade de vida.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a href={primeWhats(HELLO)} target="_blank" rel="noreferrer" className="ov-btn ov-btn-gold">
+            Quero mais informações
+          </a>
+          <a href={PRIME.memorial} target="_blank" rel="noreferrer" className="ov-btn ov-btn-ghost">
+            <FileText size={16} /> Ficha técnica
+          </a>
         </div>
-      </section>
+      </PrimeOrbit>
 
       <section className="border-y border-[color:var(--ov-line)] bg-[#0f1218]">
         <div className="ov-wrap grid grid-cols-2 gap-6 py-10 md:grid-cols-4">
