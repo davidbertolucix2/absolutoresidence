@@ -164,9 +164,9 @@ export function PrimeOrbit({ children }: { children: ReactNode }) {
               className="absolute inset-0 h-full w-full cursor-grab select-none"
               style={{ touchAction: 'pan-y' }}
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[color:var(--ov-bg)] via-black/25 to-transparent md:from-black/40 md:via-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[color:var(--ov-bg)] via-black/55 to-black/10 md:from-black/40 md:via-transparent md:to-transparent" />
             <div
-              className={`pointer-events-none absolute left-1/2 top-[18%] flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition-opacity duration-700 md:top-auto md:bottom-5 ${
+              className={`pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/55 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition-opacity duration-700 top-[14%] md:top-auto md:bottom-5 ${
                 hint ? 'opacity-100' : 'opacity-0'
               }`}
             >

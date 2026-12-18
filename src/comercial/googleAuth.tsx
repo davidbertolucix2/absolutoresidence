@@ -152,14 +152,18 @@ export function GoogleButton({ onCredential }: { onCredential: (credential: stri
     loadGis()
       .then(() => {
         window.google!.accounts.id.initialize({ client_id: clientId, callback: (r: { credential: string }) => cb.current(r.credential), ux_mode: 'popup', auto_select: false });
-        if (ref.current) window.google!.accounts.id.renderButton(ref.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: 300 });
+        if (ref.current) {
+          // largura do botão cabe no cartão (celular estreito não ganha rolagem lateral)
+          const w = Math.max(200, Math.min(320, Math.floor(ref.current.parentElement?.clientWidth || 300)));
+          window.google!.accounts.id.renderButton(ref.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: w });
+        }
       })
       .catch((e) => setError(String(e.message || e)));
   }, []);
   if (!clientId) return null;
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div ref={ref} />
+    <div className="flex w-full max-w-full flex-col items-center gap-2 overflow-hidden">
+      <div ref={ref} className="flex w-full justify-center" />
       {error ? <p className="text-xs text-[color:var(--ov-danger)]">{error}</p> : null}
     </div>
   );
