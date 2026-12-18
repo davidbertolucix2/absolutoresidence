@@ -64,7 +64,6 @@ export function MembersAccount() {
     <div>
       <p className="ov-kicker">Conta</p>
       <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Seus dados</h1>
-      <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">Entram no contrato (cláusula de intermediação) e no pagamento da comissão.</p>
 
       <form className="ov-card mt-8 max-w-xl space-y-4 p-6" onSubmit={submit}>
         <label>
