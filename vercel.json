@@ -6,6 +6,22 @@
       "destination": "/api/share?id=:id"
     },
     {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/membros",
+      "destination": "/membros.html"
+    },
+    {
+      "source": "/membros/:path*",
+      "destination": "/membros.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
