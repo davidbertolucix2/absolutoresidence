@@ -21,6 +21,7 @@ import { MembersAccount } from './comercial/pages/members/Account';
 import { MembersMaterials } from './comercial/pages/members/Materials';
 import { HomePage, LazerPage, LocalizacaoPage, ProjetoPage, UnidadesPage } from './Landing';
 import { DevelopmentPage, YesHome } from './yes/YesSite';
+import { PrivacyPage } from './yes/Privacy';
 import { DEVELOPMENT_LIST } from './data/developments';
 
 function ScrollManager() {
@@ -44,6 +45,7 @@ export default function App() {
           <ScrollManager />
           <Routes>
             <Route path="/" element={<YesHome />} />
+            <Route path="/privacidade" element={<PrivacyPage />} />
             <Route path="/absoluto" element={<HomePage />} />
             <Route path="/absoluto/projeto" element={<ProjetoPage />} />
             <Route path="/absoluto/lazer" element={<LazerPage />} />
