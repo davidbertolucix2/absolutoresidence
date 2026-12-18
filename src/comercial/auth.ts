@@ -1,6 +1,7 @@
 // Mesmo login de equipe da Lume. Corretores criam a própria conta em /entrar (cadastro aberto).
 export const AUTH_USER = 'admin';
-export const AUTH_PASS = 'Billions5@';
+// Login da gestão por usuário e senha: usuário "admin" + a senha do CRM (CRM_ADMIN_KEY na Vercel),
+// conferida no servidor. Não existe mais senha fixa no código.
 export const AUTH_EMAIL = 'admin@absolutoresidence.local';
 export const AUTH_NAME = 'Gestão Absoluto';
 export const ADMIN_REP_ID = 'rep-admin';
@@ -18,8 +19,8 @@ export function setDemoMode(on: boolean) {
 }
 export const DEMO_SESSION: StoredSession = { repId: ADMIN_REP_ID, email: AUTH_EMAIL, name: AUTH_NAME, staff: true };
 
-export function isAdminLogin(user: string, pass: string): boolean {
-  return user.trim().toLowerCase() === AUTH_USER && pass === AUTH_PASS;
+export function isAdminUser(user: string): boolean {
+  return ['admin', 'gestao', 'gestão'].includes(user.trim().toLowerCase());
 }
 
 export async function hashPassword(email: string, pass: string): Promise<string> {

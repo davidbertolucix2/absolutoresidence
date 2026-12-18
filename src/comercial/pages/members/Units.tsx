@@ -35,7 +35,7 @@ export function MembersUnits() {
       <p className="ov-kicker">Espelho de vendas</p>
       <h1 className="ov-serif mt-2 text-4xl">Disponibilidade</h1>
       <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
-        Tabela 11/2026{online ? ', com as reservas de todos os corretores em tempo real' : ''}. Toque no andar para ver a planta e abrir a proposta.
+        Tabela de vendas vigente{online ? ', com as reservas de todos os corretores em tempo real' : ''}. Toque no andar para ver a planta e abrir a proposta.
       </p>
       <div className="mt-6 grid max-w-xl grid-cols-3 gap-3">
         {[
