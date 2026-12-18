@@ -92,7 +92,7 @@ function CopyButton({ url }: { url: string }) {
 }
 
 export function MembersMaterials() {
-  const { folders, live } = useDriveFolders();
+  const { folders } = useDriveFolders();
   const [browse, setBrowse] = useState<{ id: string; name: string } | null>(null);
   const [file, setFile] = useState<DriveItem | null>(null);
   // Abre o link dentro do CRM: pasta no navegador de material, arquivo no visualizador.
@@ -115,10 +115,6 @@ export function MembersMaterials() {
     <div>
       <p className="ov-kicker">Para divulgar</p>
       <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Material de divulgação</h1>
-      <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
-        Imagens, vídeos, plantas, posts e o andamento da obra, direto do Drive da YES Construtora, abertos aqui mesmo. Toque num arquivo para ver em tela cheia e
-        compartilhar no WhatsApp, status, Instagram ou Facebook. Tudo que for adicionado no Drive aparece aqui automaticamente.
-      </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <button type="button" onClick={() => setBrowse({ id: DRIVE_ROOT_ID, name: 'Todo o material' })} className={`${primaryBtn} inline-flex items-center gap-2`}>
           <FolderOpen size={16} /> Ver todo o material
@@ -137,7 +133,6 @@ export function MembersMaterials() {
 
       <div className="mt-12 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="ov-serif text-2xl">Pastas</h2>
-        {live ? <p className="text-xs text-[color:var(--ov-muted)]">Atualizado automaticamente com o Drive</p> : null}
       </div>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {folders.map((item) => (
@@ -161,7 +156,6 @@ export function MembersMaterials() {
                     </span>
                   ) : null}
                 </h3>
-                <p className="mt-2 text-sm text-[color:var(--ov-muted)]">{item.description}</p>
               </div>
             </button>
             <div className="flex items-center justify-between gap-3 px-5 pb-5 pt-4">

@@ -28,9 +28,6 @@ export function MembersDashboard() {
         <div>
           <p className="ov-kicker">Painel</p>
           <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Olá, {rep.fullName.split(' ')[0]}.</h1>
-          <p className="mt-3 max-w-xl text-[color:var(--ov-muted)]">
-            Comissão: {COMMISSION_LABEL}, liberada quando a entrada é confirmada pela construtora.
-          </p>
         </div>
         <Link to="/membros/propostas" className={primaryBtn}>
           Nova proposta
@@ -70,15 +67,12 @@ export function MembersDashboard() {
       <div className="mt-8 grid gap-3 sm:grid-cols-3">
         <Link to="/membros/carteira" className="ov-card p-6 transition hover:border-[color:var(--ov-gold)]">
           <h2 className="ov-serif text-2xl">Cadastrar cliente</h2>
-          <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Dados do comprador para o contrato: CPF, RG, estado civil e endereço.</p>
         </Link>
         <Link to="/membros/unidades" className="ov-card p-6 transition hover:border-[color:var(--ov-gold)]">
           <h2 className="ov-serif text-2xl">Disponibilidade</h2>
-          <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Andar, planta, valor e box. Toque para abrir a proposta.</p>
         </Link>
         <Link to="/membros/propostas" className="ov-card p-6 transition hover:border-[color:var(--ov-gold)]">
           <h2 className="ov-serif text-2xl">Nova proposta</h2>
-          <p className="mt-2 text-sm text-[color:var(--ov-muted)]">Fluxo em reais, reserva assinada na tela e sinal por Pix.</p>
         </Link>
       </div>
     </div>

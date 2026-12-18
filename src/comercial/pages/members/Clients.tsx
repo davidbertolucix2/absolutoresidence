@@ -142,7 +142,6 @@ export function MembersClients() {
 
       <form className="ov-card order-1 h-fit space-y-3 p-5 lg:order-2" onSubmit={submit}>
         <h2 className="ov-serif text-2xl">{editing ? 'Editar cliente' : 'Novo cliente'}</h2>
-        <p className="text-xs text-[color:var(--ov-muted)]">Esses dados preenchem o contrato. Só o nome é obrigatório para começar.</p>
         <label className="block">
           <span className={labelClass}>Nome completo</span>
           <input className={fieldClass} value={form.name} onChange={(e) => set('name', e.target.value)} required />

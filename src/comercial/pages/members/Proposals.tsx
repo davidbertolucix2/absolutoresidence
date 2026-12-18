@@ -4,7 +4,7 @@ import { fieldClass, labelClass, primaryBtn, secondaryBtn, YesWordmark } from '.
 import { SignatureField } from '../../SignatureField';
 import { buildReservation } from '../../contracts';
 import { formatCpf, formatDate, formatPhone } from '../../format';
-import { COMMISSION_LABEL, contractCommission } from '../../commission';
+import { contractCommission } from '../../commission';
 import { useStore } from '../../store';
 import { crmApi } from '../../crmApi';
 import { PIX_LABEL, STAGE_LABEL, STAGE_TONE } from '../../crm';
@@ -183,10 +183,6 @@ export function MembersProposals() {
       <div>
         <p className="ov-kicker">{BRAND.name} · Propostas</p>
         <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Monte a proposta</h1>
-        <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
-          Escolha o empreendimento, o cliente, a unidade e o fluxo em reais. A proposta vai direto para o CRM da construtora; o cliente assina a reserva e paga o sinal de{' '}
-          {formatBRL(data.company.reservationAmount || BRAND.reservationAmount)} por Pix.
-        </p>
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
@@ -215,7 +211,6 @@ export function MembersProposals() {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-[color:var(--ov-muted)]">{dev.note}</p>
           </section>
 
           {/* 1. Cliente */}
@@ -442,7 +437,6 @@ export function MembersProposals() {
               );
             })}
           </ul>
-          <p className="mt-4 text-xs text-[color:var(--ov-muted)]">Comissão: {COMMISSION_LABEL}, liberada quando a construtora confirma a entrada.</p>
         </aside>
       </div>
 
