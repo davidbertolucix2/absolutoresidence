@@ -9,7 +9,7 @@
 //   POST /api/auth { action: 'invite', email, name? }         (gestão) convida alguém para a equipe da gestão
 //
 // Áreas separadas: { action: 'google', area: 'admin' } só aceita conta da gestão aprovada;
-// area 'membros' só aceita corretor. A sessão leva o papel, e cada API confere o papel no servidor.
+// area 'membros' aceita corretor e gestão. A sessão leva o papel, e cada API confere o papel no servidor.
 //
 // Usuários em "yes:users" (e-mail → cadastro). Quem está em ADMIN_EMAILS ou foi convidado pela gestão
 // entra como gestão. Qualquer outra conta Google entra na área do corretor já liberada (sem aprovação);
@@ -124,10 +124,7 @@ export default async function handler(req, res) {
         res.status(403).json({ error: 'Esta conta Google não tem acesso ao painel da gestão. Peça um convite à gestão da YES.' });
         return;
       }
-      if (area === 'membros' && role === 'gestao') {
-        res.status(403).json({ error: 'Esta é uma conta da gestão. Ela entra só pelo painel da gestão, não pela área do corretor.' });
-        return;
-      }
+      // conta da gestão também abre a área do corretor (o contrário não: corretor nunca abre o painel)
       if (!u) {
         u = { email, name: g.name || email, fullName: g.name || '', picture: g.picture || null, role: isBoss ? 'gestao' : 'corretor', status: 'aprovado', createdAt: now };
       }

@@ -35,8 +35,8 @@ export function MembersGate() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // corretor só com sessão Google validada no servidor (a gestão nunca entra aqui)
-  if (!session || !currentRep || session.staff || (googleClientId() && !getAuthToken())) {
+  // só com sessão Google validada no servidor (corretor ou gestão); a senha geral da gestão não abre esta área
+  if (!session || !currentRep || (googleClientId() && !getAuthToken())) {
     if (session?.staff) return <StaffBlocked />;
     return <Navigate to="/membros/entrar" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
@@ -51,8 +51,8 @@ function StaffBlocked() {
     <div className="grid min-h-dvh place-items-center px-5">
       <div className="ov-card max-w-lg p-8">
         <Wordmark />
-        <h1 className="ov-serif mt-6 text-3xl">Área exclusiva dos corretores</h1>
-        <p className="mt-3 text-sm text-[color:var(--ov-muted)]">Você está com a conta da gestão. Ela não abre a área do corretor. Para entrar aqui, saia e entre com uma conta de corretor.</p>
+        <h1 className="ov-serif mt-6 text-3xl">Entre com a sua conta Google</h1>
+        <p className="mt-3 text-sm text-[color:var(--ov-muted)]">A senha geral da gestão não abre a área do corretor. Saia e entre com a sua conta Google.</p>
         <button type="button" className={`${primaryBtn} mt-6`} onClick={logout}>
           Sair
         </button>
