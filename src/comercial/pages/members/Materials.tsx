@@ -114,7 +114,7 @@ export function MembersMaterials() {
   return (
     <div>
       <p className="ov-kicker">Para divulgar</p>
-      <h1 className="ov-serif mt-2 text-4xl">Material de divulgação</h1>
+      <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Material de divulgação</h1>
       <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">
         Imagens, vídeos, plantas, posts e o andamento da obra, direto do Drive da YES Construtora, abertos aqui mesmo. Toque num arquivo para ver em tela cheia e
         compartilhar no WhatsApp, status, Instagram ou Facebook. Tudo que for adicionado no Drive aparece aqui automaticamente.

@@ -164,7 +164,7 @@ export function AdminTabela() {
   return (
     <div>
       <p className="ov-kicker">Tabela de vendas</p>
-      <h1 className="ov-serif mt-2 text-4xl">Absoluto Residence</h1>
+      <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Absoluto Residence</h1>
       <p className="mt-2 max-w-3xl text-[color:var(--ov-muted)]">
         Preço e situação de cada unidade, ao vivo no site e na área do corretor. A situação muda sozinha pelo CRM: reserva assinada vira <b>reservado</b>, venda fechada vira <b>vendido</b>,
         proposta perdida volta a <b>disponível</b>. A valorização pode ser manual (%), pelo CUB/SC ou automática todo mês.

@@ -142,7 +142,8 @@ export function AdminOverview() {
         {/* tipologias */}
         <section className="ov-card p-5">
           <h2 className="ov-serif text-2xl">Estoque por tipologia</h2>
-          <table className="mt-4 w-full text-sm">
+          <div className="-mx-1 mt-4 overflow-x-auto px-1">
+          <table className="w-full min-w-[440px] text-sm">
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-widest text-[color:var(--ov-muted)]">
                 <th className="py-2">Tipologia</th>
@@ -169,6 +170,7 @@ export function AdminOverview() {
               })}
             </tbody>
           </table>
+          </div>
           <div className="mt-4 flex h-3 overflow-hidden rounded-full">
             {(['vendido', 'reservado', 'disponivel'] as UnitStatus[]).map((s) => (
               <div key={s} style={{ width: `${(inv.by[s].n / totalUnits) * 100}%`, background: TONE[s] }} title={`${s}: ${inv.by[s].n}`} />
@@ -261,7 +263,8 @@ export function AdminOverview() {
         {reps.length === 0 ? (
           <p className="mt-3 text-sm text-[color:var(--ov-muted)]">Nenhuma proposta de corretor ainda.</p>
         ) : (
-          <table className="mt-4 w-full text-sm">
+          <div className="-mx-1 mt-4 overflow-x-auto px-1">
+          <table className="w-full min-w-[440px] text-sm">
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-widest text-[color:var(--ov-muted)]">
                 <th className="py-2">Corretor</th>
@@ -283,6 +286,7 @@ export function AdminOverview() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </section>
     </div>

@@ -1,7 +1,7 @@
 import { BrandMark } from '../BrandMark';
 
 export const fieldClass =
-  'w-full px-4 py-3 rounded-xl border border-[color:var(--ov-line)] bg-[color:var(--ov-bg)] text-sm text-[color:var(--ov-cream)] placeholder:text-[color:var(--ov-muted)]';
+  'w-full px-4 py-3 rounded-xl border border-[color:var(--ov-line)] bg-[color:var(--ov-bg)] text-base sm:text-sm text-[color:var(--ov-cream)] placeholder:text-[color:var(--ov-muted)]';
 export const labelClass = 'block text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)] mb-1.5';
 export const primaryBtn = 'ov-btn ov-btn-gold disabled:opacity-50';
 export const secondaryBtn = 'ov-btn ov-btn-ghost';

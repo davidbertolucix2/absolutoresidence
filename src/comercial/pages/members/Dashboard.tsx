@@ -27,7 +27,7 @@ export function MembersDashboard() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="ov-kicker">Painel</p>
-          <h1 className="ov-serif mt-2 text-4xl">Olá, {rep.fullName.split(' ')[0]}.</h1>
+          <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Olá, {rep.fullName.split(' ')[0]}.</h1>
           <p className="mt-3 max-w-xl text-[color:var(--ov-muted)]">
             Comissão: {COMMISSION_LABEL}, liberada quando a entrada é confirmada pela construtora.
           </p>
