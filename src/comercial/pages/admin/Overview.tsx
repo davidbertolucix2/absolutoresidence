@@ -133,7 +133,7 @@ export function AdminOverview() {
 
       {/* pendências */}
       {pixToCheck.length || noPix.length || stale.length || awaitingSign.length ? (
-        <section className="mt-6 grid gap-3 md:grid-cols-4">
+        <section className="mt-6 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 md:grid-cols-4">
           <Alert n={pixToCheck.length} text="sinal(is) Pix para conferir" to="/admin/propostas" />
           <Alert n={noPix.length} text="reserva(s) assinada(s) sem sinal há 2+ dias" to="/admin/propostas" />
           <Alert n={awaitingSign.length} text="contrato(s) aguardando assinatura" to="/admin/propostas" />
@@ -141,7 +141,7 @@ export function AdminOverview() {
         </section>
       ) : null}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-6 xl:grid-cols-2">
         {/* tipologias */}
         <section className="ov-card p-5">
           <h2 className="ov-serif text-2xl">Estoque por tipologia</h2>

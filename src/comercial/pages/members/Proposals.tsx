@@ -185,12 +185,12 @@ export function MembersProposals() {
         <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Monte a proposta</h1>
       </div>
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <form className="space-y-5" onSubmit={submit}>
           {/* 0. Empreendimento */}
           <section className="ov-card space-y-3 p-5">
             <h2 className="ov-serif text-xl">1 · Empreendimento</h2>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-2 sm:grid-cols-2">
               {DEVELOPMENT_LIST.map((item) => (
                 <button
                   key={item.id}
@@ -225,7 +225,7 @@ export function MembersProposals() {
                 </option>
               ))}
             </select>
-            <div className="grid gap-2 sm:grid-cols-[1fr_150px_150px_auto]">
+            <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-2 sm:grid-cols-[1fr_150px_150px_auto]">
               <input className={fieldClass} placeholder="Novo cliente: nome completo" value={quickName} onChange={(e) => setQuickName(e.target.value)} />
               <input className={fieldClass} placeholder="CPF" value={quickCpf} onChange={(e) => setQuickCpf(formatCpf(e.target.value))} />
               <input className={fieldClass} placeholder="WhatsApp" value={quickPhone} onChange={(e) => setQuickPhone(formatPhone(e.target.value))} />
@@ -272,7 +272,7 @@ export function MembersProposals() {
                   })}
                 </select>
                 {unit ? (
-                  <div className="grid gap-4 sm:grid-cols-[150px_1fr]">
+                  <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-4 sm:grid-cols-[150px_1fr]">
                     <img src={unitPlan(unit)} alt={`Planta da unidade ${unit.id}`} className="w-full rounded-xl bg-white object-contain" />
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                       <dt className="text-[color:var(--ov-muted)]">Tipologia</dt>
@@ -294,7 +294,7 @@ export function MembersProposals() {
                 </label>
               </>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-[140px_1fr_200px]">
+              <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-[140px_1fr_200px]">
                 <label className="block">
                   <span className={labelClass}>Unidade</span>
                   <input className={fieldClass} placeholder="Ex.: 804" value={manualLabel} onChange={(e) => setManualLabel(e.target.value)} />
@@ -311,7 +311,7 @@ export function MembersProposals() {
           {/* 3. Fluxo */}
           <section className="ov-card space-y-4 p-5">
             <h2 className="ov-serif text-xl">4 · Fluxo de pagamento</h2>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-2 sm:grid-cols-2">
               {(Object.keys(FLOW_PRESETS) as FlowKind[]).map((kind) => (
                 <button
                   key={kind}
@@ -327,7 +327,7 @@ export function MembersProposals() {
               ))}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
               <MoneyField label="Desconto" value={flow.discount} onChange={(v) => setField('discount', v)} hint={result && flow.discount ? `${shareOf(flow.discount, result.gross)} do valor` : 'Sujeito à aprovação'} />
               {flow.kind !== 'avista' ? (
                 <MoneyField
@@ -346,7 +346,7 @@ export function MembersProposals() {
                   <NumField label={`Mensais (até ${MAX_INSTALLMENTS})`} value={flow.months} max={MAX_INSTALLMENTS} onChange={(v) => setField('months', v)} />
                   <NumField label="Reforços anuais (qtd.)" value={flow.balloons} max={6} onChange={(v) => setField('balloons', v)} />
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
                   <MoneyField
                     label="Reforços · soma de todos"
                     value={flow.balloonsTotal}
@@ -470,7 +470,7 @@ export function MembersProposals() {
             <p className="mt-1 whitespace-pre-wrap opacity-80">{preview.doc.body}</p>
           </section>
 
-          <div className="mt-10 grid gap-8 text-sm sm:grid-cols-2">
+          <div className="mt-10 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-8 text-sm sm:grid-cols-2">
             <div>
               {preview.record.reservation.signatureDataUrl ? (
                 <img src={preview.record.reservation.signatureDataUrl} alt="Assinatura do cliente" className="h-20 w-60 object-contain" />

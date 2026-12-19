@@ -249,7 +249,7 @@ export function AdminPropostas() {
       {open && doc ? (
         <div id="ficha" className="mt-10 space-y-6">
           {/* gestão da proposta */}
-          <section className="ov-card grid gap-6 p-4 print:hidden sm:p-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <section className="ov-card grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-6 p-4 print:hidden sm:p-6 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -369,7 +369,7 @@ export function AdminPropostas() {
               {openClient?.name} · proposta de {formatDate(open.createdAt)} · {flowTitle(open.flow)}
             </p>
 
-            <div className="mt-6 grid gap-6 sm:grid-cols-[180px_1fr]">
+            <div className="mt-6 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-6 sm:grid-cols-[180px_1fr]">
               {doc.unit ? (
                 <img src={unitPlan(doc.unit)} alt={`Planta ${doc.unit.id}`} className="w-full rounded-xl border border-black/10 bg-white object-contain" />
               ) : (
@@ -429,7 +429,7 @@ export function AdminPropostas() {
               ))}
             </div>
 
-            <div className="mt-10 grid gap-8 text-sm sm:grid-cols-2">
+            <div className="mt-10 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-8 text-sm sm:grid-cols-2">
               <div>
                 {open.reservation.signatureDataUrl ? <img src={open.reservation.signatureDataUrl} alt="Assinatura do comprador" className="h-20 w-60 object-contain" /> : <div className="h-20" />}
                 <p className="border-t border-black/30 pt-2">{openClient?.name}</p>

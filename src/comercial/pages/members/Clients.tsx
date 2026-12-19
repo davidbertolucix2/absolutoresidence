@@ -68,7 +68,7 @@ export function MembersClients() {
   const married = form.maritalStatus === 'casado' || form.maritalStatus === 'uniao_estavel';
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_0.95fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-8 lg:grid-cols-[1fr_0.95fr]">
       <div className="order-2 lg:order-1">
         <p className="ov-kicker">Carteira</p>
         <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Clientes</h1>
@@ -146,7 +146,7 @@ export function MembersClients() {
           <span className={labelClass}>Nome completo</span>
           <input className={fieldClass} value={form.name} onChange={(e) => set('name', e.target.value)} required />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelClass}>CPF</span>
             <input className={fieldClass} value={form.cpf} inputMode="numeric" onChange={(e) => set('cpf', formatCpf(e.target.value))} />
@@ -156,7 +156,7 @@ export function MembersClients() {
             <input className={fieldClass} value={form.rg} onChange={(e) => set('rg', e.target.value)} />
           </label>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelClass}>Nascimento</span>
             <input className={fieldClass} type="date" value={form.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
@@ -166,7 +166,7 @@ export function MembersClients() {
             <input className={fieldClass} value={form.profession} onChange={(e) => set('profession', e.target.value)} />
           </label>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelClass}>Estado civil</span>
             <select className={fieldClass} value={form.maritalStatus} onChange={(e) => set('maritalStatus', e.target.value as MaritalStatus)}>
@@ -206,7 +206,7 @@ export function MembersClients() {
             </select>
           </label>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelClass}>WhatsApp</span>
             <input className={fieldClass} value={form.whatsapp} inputMode="tel" onChange={(e) => set('whatsapp', formatPhone(e.target.value))} />
@@ -216,7 +216,7 @@ export function MembersClients() {
             <input className={fieldClass} type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
           </label>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelClass}>Unidade de interesse</span>
             <select className={fieldClass} value={form.interestUnit} onChange={(e) => set('interestUnit', e.target.value)}>

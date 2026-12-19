@@ -45,7 +45,7 @@ export function BuildingMirror({
   const selState = sel ? stateOf(sel) : null;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,560px)_1fr] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-5 lg:grid-cols-[minmax(0,560px)_1fr] lg:items-start">
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {(Object.keys(STYLE) as State[]).map((s) => (

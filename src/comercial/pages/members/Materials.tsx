@@ -134,7 +134,7 @@ export function MembersMaterials() {
       <div className="mt-12 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="ov-serif text-2xl">Pastas</h2>
       </div>
-      <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {folders.map((item) => (
           <article key={item.id} className="ov-card overflow-hidden">
             <button type="button" onClick={() => openLink(item.url, item.title)} className="group block w-full text-left">
@@ -168,7 +168,7 @@ export function MembersMaterials() {
         ))}
       </div>
 
-      <div className="mt-12 grid gap-8 lg:grid-cols-2">
+      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-8 lg:grid-cols-2">
         <section>
           <h2 className="ov-serif text-2xl">Destaques</h2>
           <ul className="mt-5 space-y-3">

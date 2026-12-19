@@ -34,14 +34,14 @@ export function MembersDashboard() {
         </Link>
       </div>
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Clientes" value={String(clients.length)} hint="na sua carteira" />
         <Stat label="Propostas" value={String(contracts.length)} hint={`${contracts.filter((c) => c.status === 'assinado' || c.status === 'pago').length} assinada(s)`} />
         <Stat label="VGV fechado" value={formatBRL(closedVolume(contracts))} hint="propostas assinadas" />
         <Stat label="Unidades livres" value={String(free)} hint={`de ${AVAILABLE_UNITS.length} na tabela`} />
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-4">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 md:grid-cols-4">
         <MoneyCard label="Comissão total" value={formatBRL(total, 2)} detail={COMMISSION_LABEL} />
         <MoneyCard label="A receber" value={formatBRL(sumByStatus(rows, 'a_receber'), 2)} detail={`Próximo lote: ${formatDate(nextMonday())}`} />
         <MoneyCard label="Recebido" value={formatBRL(sumByStatus(rows, 'recebido'), 2)} detail="Já creditado" />
@@ -64,7 +64,7 @@ export function MembersDashboard() {
         </article>
       ) : null}
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-3">
         <Link to="/membros/carteira" className="ov-card p-6 transition hover:border-[color:var(--ov-gold)]">
           <h2 className="ov-serif text-2xl">Cadastrar cliente</h2>
         </Link>
