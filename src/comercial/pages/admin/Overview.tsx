@@ -102,6 +102,35 @@ export function AdminOverview() {
     .sort((a, b) => b.vgv - a.vgv || b.pipe - a.pipe)
     .slice(0, 8);
 
+  // VGV vendido x VGV total: venda do CRM pelo valor real; vendas antigas (sem preço na tabela) pelo R$/m² médio da tipologia
+  const vgv = useMemo(() => {
+    const rate: Record<string, { v: number; a: number }> = {};
+    for (const u of UNITS) {
+      if (u.price) {
+        rate[u.kind] ??= { v: 0, a: 0 };
+        rate[u.kind].v += u.price;
+        rate[u.kind].a += u.area;
+      }
+    }
+    const crmSold: Record<string, number> = {};
+    for (const c of won) if ((c.development ?? 'absoluto') === 'absoluto' && c.unitId) crmSold[c.unitId] = c.total;
+    let sold = 0;
+    let estimated = 0;
+    for (const u of UNITS) {
+      if (u.status !== 'vendido') continue;
+      if (crmSold[u.id]) sold += crmSold[u.id];
+      else {
+        const r = rate[u.kind];
+        const v = r && r.a ? (r.v / r.a) * u.area : 0;
+        sold += v;
+        estimated += v;
+      }
+    }
+    const total = sold + inv.by.disponivel.vgv + inv.by.reservado.vgv;
+    return { sold, total, estimated, left: total - sold, pct: total ? Math.round((sold / total) * 100) : 0 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, won.length, vgvWon]);
+
   const totalUnits = UNITS.length;
   const soldPct = Math.round((inv.by.vendido.n / totalUnits) * 100);
 
@@ -116,8 +145,10 @@ export function AdminOverview() {
         {online.crm ? 'CRM online' : 'CRM deste navegador'}
       </p>
 
+      <VgvCandles sold={vgv.sold} total={vgv.total} left={vgv.left} pct={vgv.pct} estimated={vgv.estimated > 0} />
+
       {/* VGV */}
-      <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label="VGV a vender" value={mi(inv.by.disponivel.vgv)} hint={`${inv.by.disponivel.n} unidades disponíveis`} accent />
         <Kpi label="VGV reservado" value={mi(inv.by.reservado.vgv)} hint={`${inv.by.reservado.n} unidades reservadas`} />
         <Kpi label="VGV em estoque" value={mi(inv.by.disponivel.vgv + inv.by.reservado.vgv)} hint="disponível + reservado, preço de tabela" />
@@ -297,6 +328,47 @@ function Kpi({ label, value, hint, accent, bar }: { label: string; value: string
       ) : null}
       <p className="mt-1 text-xs text-[color:var(--ov-muted)]">{hint}</p>
     </article>
+  );
+}
+
+/** Duas velas: VGV vendido e VGV total do empreendimento. */
+function VgvCandles({ sold, total, left, pct, estimated }: { sold: number; total: number; left: number; pct: number; estimated: boolean }) {
+  return (
+    <section className="ov-card mt-6 flex items-end gap-5 p-4 sm:gap-8 sm:p-5">
+      <div className="flex h-40 shrink-0 items-end gap-3 sm:h-44 sm:gap-4">
+        <Candle label="Vendido" value={sold} pct={pct} solid />
+        <Candle label="Total" value={total} pct={100} />
+      </div>
+      <div className="min-w-0 flex-1 pb-1">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)] sm:text-[11px]">VGV do empreendimento</p>
+        <p className="ov-serif mt-1 text-3xl text-[color:var(--ov-gold-2)] sm:text-4xl">{pct}%</p>
+        <p className="text-xs text-[color:var(--ov-muted)]">já vendido</p>
+        <div className="mt-3 space-y-1 text-sm">
+          <p className="flex justify-between gap-2"><span className="text-[color:var(--ov-muted)]">Vendido</span><b className="tabular-nums">{mi(sold)}</b></p>
+          <p className="flex justify-between gap-2"><span className="text-[color:var(--ov-muted)]">Falta vender</span><b className="tabular-nums">{mi(left)}</b></p>
+          <p className="flex justify-between gap-2"><span className="text-[color:var(--ov-muted)]">Total</span><b className="tabular-nums">{mi(total)}</b></p>
+        </div>
+        {estimated ? <p className="mt-2 text-[10px] leading-snug text-[color:var(--ov-muted)]">Vendas anteriores ao CRM estimadas pelo R$/m² da tabela atual.</p> : null}
+      </div>
+    </section>
+  );
+}
+
+function Candle({ label, value, pct, solid }: { label: string; value: number; pct: number; solid?: boolean }) {
+  return (
+    <div className="flex h-full w-12 flex-col items-center sm:w-14">
+      <div className="relative w-full flex-1">
+        <div className="absolute inset-x-0 bottom-0 rounded-md border border-[color:var(--ov-gold)]/35 bg-white/[.03]" style={{ height: '100%' }} />
+        <div
+          className={`absolute inset-x-0 bottom-0 rounded-md ${solid ? 'bg-[linear-gradient(180deg,var(--ov-gold-2),var(--ov-gold))]' : 'bg-[color:var(--ov-gold)]/25'}`}
+          style={{ height: `${Math.max(pct, 2)}%` }}
+        />
+        <span className={`absolute inset-x-0 text-center text-[10px] font-bold tabular-nums ${solid && pct > 18 ? 'text-[#16120c]' : 'text-[color:var(--ov-cream)]'}`} style={{ bottom: solid && pct > 18 ? `calc(${pct}% - 18px)` : `calc(${Math.max(pct, 2)}% + 4px)` }}>
+          {value >= 1e6 ? `${(value / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}mi` : `${Math.round(value / 1e3)}mil`}
+        </span>
+      </div>
+      <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--ov-muted)]">{label}</p>
+    </div>
   );
 }
 
