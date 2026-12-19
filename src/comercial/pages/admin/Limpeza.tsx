@@ -116,7 +116,7 @@ export function AdminLimpeza() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-6 lg:grid-cols-2">
         <section className={card}>
           <div className="flex items-center justify-between gap-2">
             <p className="ov-serif text-xl">Clientes ({data.clients.length})</p>

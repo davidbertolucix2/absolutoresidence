@@ -145,7 +145,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
           entram sozinhos com Google na área do corretor.
         </p>
       </div>
-      <form onSubmit={submit} className="grid gap-3 md:grid-cols-[1.2fr_1fr_auto] md:items-end">
+      <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 md:grid-cols-[1.2fr_1fr_auto] md:items-end">
         <label className="block">
           <span className={labelClass}>E-mail Google</span>
           <input className={fieldClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@gmail.com" required />

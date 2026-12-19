@@ -197,7 +197,7 @@ export function AdminTabela() {
       </div>
       {msg ? <p className="mt-2 text-sm text-[color:var(--ov-muted)]">{msg}</p> : null}
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-3">
         {(['disponivel', 'reservado', 'vendido'] as UnitStatus[]).map((s) => (
           <div key={s} className="ov-card p-5">
             <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)]">
@@ -210,7 +210,7 @@ export function AdminTabela() {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <section className="ov-card overflow-x-auto p-4">
           <table className="w-full min-w-[620px] text-xs">
             <tbody>

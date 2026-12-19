@@ -141,7 +141,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
                     <span className={labelClass}>Nome completo</span>
                     <input className={fieldClass} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required />
                   </label>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className={labelClass}>WhatsApp</span>
                       <input className={fieldClass} value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} autoComplete="tel" inputMode="tel" />
