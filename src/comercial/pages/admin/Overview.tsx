@@ -107,22 +107,24 @@ export function AdminOverview() {
 
   return (
     <div>
-      <YesWordmark sub="Painel da gestão" />
-      <h1 className="ov-serif mt-6 text-4xl">Painel comercial</h1>
+      <div className="hidden lg:block">
+        <YesWordmark sub="Painel da gestão" />
+      </div>
+      <h1 className="ov-serif text-3xl sm:text-4xl lg:mt-6">Painel comercial</h1>
       <p className="mt-2 text-sm text-[color:var(--ov-muted)]">
         {online.table ? `Tabela ao vivo${tableMeta().updatedAt ? ` · atualizada ${new Date(tableMeta().updatedAt!).toLocaleDateString('pt-BR')}` : ''}` : 'Tabela de vendas embutida (banco não conectado)'} ·{' '}
         {online.crm ? 'CRM online' : 'CRM deste navegador'}
       </p>
 
       {/* VGV */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label="VGV a vender" value={mi(inv.by.disponivel.vgv)} hint={`${inv.by.disponivel.n} unidades disponíveis`} accent />
         <Kpi label="VGV reservado" value={mi(inv.by.reservado.vgv)} hint={`${inv.by.reservado.n} unidades reservadas`} />
         <Kpi label="VGV em estoque" value={mi(inv.by.disponivel.vgv + inv.by.reservado.vgv)} hint="disponível + reservado, preço de tabela" />
         <Kpi label="Vendido pelo CRM" value={mi(vgvWon)} hint={`${won.length} venda(s) · ticket ${ticket ? mi(ticket) : '—'}`} />
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label="Unidades vendidas" value={`${inv.by.vendido.n} de ${totalUnits}`} hint={`${soldPct}% do empreendimento`} bar={soldPct} />
         <Kpi label="Em negociação" value={String(active.length)} hint={mi(active.reduce((a, c) => a + c.total, 0))} />
         <Kpi label="Conversão" value={conversion == null ? '—' : `${conversion}%`} hint="vendidas ÷ (vendidas + perdidas)" />
@@ -285,9 +287,9 @@ export function AdminOverview() {
 
 function Kpi({ label, value, hint, accent, bar }: { label: string; value: string; hint: string; accent?: boolean; bar?: number }) {
   return (
-    <article className={`ov-card p-5 ${accent ? 'border-[color:var(--ov-gold)]/60' : ''}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)]">{label}</p>
-      <p className={`ov-serif mt-2 text-3xl ${accent ? 'text-[color:var(--ov-gold-2)]' : ''}`}>{value}</p>
+    <article className={`ov-card min-w-0 p-4 sm:p-5 ${accent ? 'border-[color:var(--ov-gold)]/60' : ''}`}>
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)] sm:text-[11px]">{label}</p>
+      <p className={`ov-serif mt-2 truncate text-2xl sm:text-3xl ${accent ? 'text-[color:var(--ov-gold-2)]' : ''}`}>{value}</p>
       {bar != null ? (
         <div className="mt-2 h-1.5 rounded-full bg-white/10">
           <div className="h-1.5 rounded-full bg-[color:var(--ov-gold)]" style={{ width: `${bar}%` }} />

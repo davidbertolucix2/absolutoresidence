@@ -34,7 +34,7 @@ export function AdminRanking() {
     <div>
       <p className="ov-kicker">Ranking</p>
       <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Corretores</h1>
-      <p className="mt-3 max-w-2xl text-[color:var(--ov-muted)]">Só a gestão vê esta tela. Ordenado por VGV assinado, com as propostas do CRM online.</p>
+      <p className="mt-3 hidden sm:block max-w-2xl text-[color:var(--ov-muted)]">Só a gestão vê esta tela. Ordenado por VGV assinado, com as propostas do CRM online.</p>
       <ul className="mt-8 space-y-2">
         {rows.length === 0 ? <li className="text-sm text-[color:var(--ov-muted)]">Nenhum corretor cadastrado ainda.</li> : null}
         {rows.map((row, i) => (

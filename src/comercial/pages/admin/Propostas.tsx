@@ -109,9 +109,11 @@ export function AdminPropostas() {
   return (
     <div>
       <div className="print:hidden">
-        <YesWordmark sub="CRM de propostas" />
-        <h1 className="ov-serif mt-6 text-4xl">Propostas</h1>
-        <p className="mt-2 max-w-2xl text-[color:var(--ov-muted)]">
+        <div className="hidden lg:block">
+          <YesWordmark sub="CRM de propostas" />
+        </div>
+        <h1 className="ov-serif text-3xl sm:text-4xl lg:mt-6">Propostas</h1>
+        <p className="mt-2 hidden max-w-2xl text-[color:var(--ov-muted)] sm:block">
           Tudo que os corretores enviam cai aqui: unidade, fluxo, reserva assinada e sinal Pix. O espelho do contrato fica só nesta tela.
         </p>
 
@@ -144,7 +146,7 @@ export function AdminPropostas() {
           )}
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
           <Stat label="Em negociação" value={String(active.length)} hint={formatBRL(active.reduce((a, r) => a + r.total, 0))} />
           <Stat label="Sinal a conferir" value={String(pixToCheck)} hint="Pix informado pelo corretor" />
           <Stat label="Vendas fechadas" value={String(won.length)} hint={formatBRL(won.reduce((a, r) => a + r.total, 0))} />
@@ -177,11 +179,11 @@ export function AdminPropostas() {
         </div>
 
         {view === 'funil' ? (
-          <div className="mt-6 flex gap-3 overflow-x-auto pb-4">
+          <div className="mt-6 flex flex-col gap-3 pb-4 lg:flex-row lg:overflow-x-auto">
             {CRM_STAGES.map((stage) => {
               const items = list.filter((r) => r.stage === stage.id);
               return (
-                <section key={stage.id} className="w-72 shrink-0 rounded-2xl border border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] p-3">
+                <section key={stage.id} className={`w-full rounded-2xl border border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] p-3 lg:w-72 lg:shrink-0 ${items.length === 0 ? 'hidden lg:block' : ''}`}>
                   <header className="mb-3 flex items-center justify-between px-1">
                     <span className="flex items-center gap-2 text-sm font-semibold">
                       <i className="h-2 w-2 rounded-full" style={{ background: stage.tone }} />
@@ -247,14 +249,14 @@ export function AdminPropostas() {
       {open && doc ? (
         <div id="ficha" className="mt-10 space-y-6">
           {/* gestão da proposta */}
-          <section className="ov-card grid gap-6 p-6 print:hidden lg:grid-cols-[1.1fr_0.9fr]">
+          <section className="ov-card grid gap-6 p-4 print:hidden sm:p-6 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="ov-kicker">
                     {doc.development.name} · {open.number}
                   </p>
-                  <h2 className="ov-serif mt-1 text-3xl">
+                  <h2 className="ov-serif mt-1 text-2xl sm:text-3xl">
                     {doc.unitLabel} · {openClient?.name}
                   </h2>
                   <p className="mt-1 text-sm text-[color:var(--ov-muted)]">
@@ -500,10 +502,10 @@ function Card({ record, clientName, repName, onOpen, active }: { record: Contrac
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <article className="ov-card p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)]">{label}</p>
-      <p className="ov-serif mt-2 text-3xl text-[color:var(--ov-gold-2)]">{value}</p>
-      <p className="mt-1 text-xs text-[color:var(--ov-muted)]">{hint}</p>
+    <article className="ov-card min-w-0 p-4 sm:p-5">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)] sm:text-[11px]">{label}</p>
+      <p className="ov-serif mt-2 text-2xl text-[color:var(--ov-gold-2)] sm:text-3xl">{value}</p>
+      <p className="mt-1 truncate text-xs text-[color:var(--ov-muted)]">{hint}</p>
     </article>
   );
 }
