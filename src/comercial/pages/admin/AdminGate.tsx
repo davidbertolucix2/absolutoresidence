@@ -92,7 +92,7 @@ export function AdminGate() {
       </aside>
       <div className="min-w-0">
         <div className="print:hidden sticky top-0 z-30 border-b border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)]/95 backdrop-blur lg:hidden">
-          <div className="flex items-center gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <div className="flex items-center gap-2 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <Link to="/admin">
               <YesWordmark sub="Gestão" />
             </Link>
@@ -103,30 +103,34 @@ export function AdminGate() {
               <LogOut size={17} />
             </button>
           </div>
-          <nav className="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-3 pt-3">
-            {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                data-tour={item.tour}
-                to={item.to}
-                end={item.end}
-                ref={(el) => {
-                  if (el && el.classList.contains('active')) el.scrollIntoView({ block: 'nearest', inline: 'center' });
-                }}
-                className={({ isActive }) =>
-                  `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold ${
-                    isActive ? 'bg-[color:var(--ov-gold)] text-[#16120c]' : 'bg-white/5 text-[color:var(--ov-cream)]/80'
-                  }`
-                }
-              >
-                <item.icon size={14} />
-                {item.label}
-                {item.to === '/admin/cadastros' && pending > 0 ? <span className="rounded-full bg-[color:var(--ov-cream)] px-1.5 text-[10px] text-[#16120c]">{pending}</span> : null}
-              </NavLink>
-            ))}
-          </nav>
         </div>
-        <div className="max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-8 sm:py-8 lg:pb-8">
+        {/* celular: barra lateral flutuante só com ícones */}
+        <nav
+          aria-label="Menu da gestão"
+          className="print:hidden no-scrollbar fixed left-2 top-1/2 z-40 flex max-h-[calc(100dvh-7rem)] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-2xl border border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)]/90 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,.35)] backdrop-blur lg:hidden"
+        >
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              data-tour={item.tour}
+              to={item.to}
+              end={item.end}
+              aria-label={item.label}
+              title={item.label}
+              className={({ isActive }) =>
+                `relative grid h-10 w-10 shrink-0 place-items-center rounded-xl transition ${
+                  isActive ? 'bg-[color:var(--ov-gold)] text-[#16120c]' : 'text-[color:var(--ov-cream)]/75 active:bg-white/10'
+                }`
+              }
+            >
+              <item.icon size={18} />
+              {item.to === '/admin/cadastros' && pending > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-[color:var(--ov-cream)] px-1 text-center text-[9px] font-bold leading-4 text-[#16120c]">{pending}</span>
+              ) : null}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="max-w-6xl min-w-0 py-6 pb-28 pl-[4.25rem] pr-4 sm:pr-8 sm:py-8 lg:px-8 lg:pb-8">
           <Outlet />
           <HelpButton />
           <GuidedTour area="admin" user={session.email} name={session.name} />
