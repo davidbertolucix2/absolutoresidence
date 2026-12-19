@@ -52,7 +52,7 @@ export function AdminGate() {
   const pending = reps.filter((rep) => rep.status === 'pendente').length;
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+    <div className="min-h-dvh overflow-x-clip lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="print:hidden hidden flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
         <Link to="/admin" className="px-2">
           <YesWordmark sub="Gestão" />
@@ -126,7 +126,7 @@ export function AdminGate() {
             ))}
           </nav>
         </div>
-        <div className="max-w-6xl px-4 py-6 pb-28 sm:px-8 sm:py-8 lg:pb-8">
+        <div className="max-w-6xl min-w-0 px-4 py-6 pb-28 sm:px-8 sm:py-8 lg:pb-8">
           <Outlet />
           <HelpButton />
           <GuidedTour area="admin" user={session.email} name={session.name} />

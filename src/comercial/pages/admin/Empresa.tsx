@@ -37,9 +37,9 @@ export function AdminEmpresa() {
     <div>
       <p className="ov-kicker">Contrato</p>
       <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Empresa</h1>
-      <p className="mt-3 text-[color:var(--ov-muted)]">Dados oficiais da YES Construtora (cartão CNPJ, modelo de contrato e conta Bradesco). Eles entram no contrato e no Pix de R$ 1.000 de cada reserva. Uma alteração aqui vale para este navegador; para mudar para todos, peça a atualização do cadastro padrão.</p>
+      <p className="mt-3 hidden text-[color:var(--ov-muted)] sm:block">Dados oficiais da YES Construtora (cartão CNPJ, modelo de contrato e conta Bradesco). Eles entram no contrato e no Pix de R$ 1.000 de cada reserva. Uma alteração aqui vale para este navegador; para mudar para todos, peça a atualização do cadastro padrão.</p>
 
-      <form className="ov-card mt-8 max-w-xl space-y-4 p-6" onSubmit={submit}>
+      <form className="ov-card mt-6 max-w-xl space-y-4 p-4 sm:mt-8 sm:p-6" onSubmit={submit}>
         <label>
           <span className={labelClass}>Razão social da construtora</span>
           <input className={fieldClass} value={form.legalName} onChange={(e) => setForm((c) => ({ ...c, legalName: e.target.value }))} />
