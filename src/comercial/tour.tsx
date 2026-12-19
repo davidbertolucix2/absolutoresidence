@@ -17,7 +17,7 @@ type Step = { target: string; title: string; body: string; since: number };
 export const TOUR_VERSION: Record<TourArea, number> = { membros: 1, admin: 2 };
 
 /** Vídeo de boas-vindas (fica pronto no fim do projeto). Vazio = o vídeo não aparece. */
-export const WELCOME_VIDEO: Partial<Record<TourArea, string>> = { membros: '/video/tutorial-corretor.mp4' };
+export const WELCOME_VIDEO: Partial<Record<TourArea, string>> = { membros: '/video/tutorial-corretor-retrato.mp4' };
 
 export const TOURS: Record<TourArea, Step[]> = {
   membros: [
@@ -165,7 +165,7 @@ export function GuidedTour({ area, user, name }: { area: TourArea; user: string;
               : 'Aqui você consulta as unidades, monta propostas, colhe a reserva com Pix e compartilha o material do empreendimento. Vamos passar rapidinho por cada parte do menu.'}
           </p>
           {video ? (
-            <video src={video} controls playsInline className="w-full rounded-xl bg-black" preload="metadata" />
+            <video src={video} controls playsInline className="mx-auto aspect-[9/16] max-h-[52vh] rounded-xl bg-black" preload="metadata" />
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             {video ? (
@@ -272,7 +272,7 @@ export function HelpButton({ className = '' }: { className?: string }) {
               ))}
             </ul>
             {pathname.startsWith('/membros') && WELCOME_VIDEO.membros ? (
-              <video src={WELCOME_VIDEO.membros} controls playsInline preload="none" className="w-full rounded-xl bg-black" />
+              <video src={WELCOME_VIDEO.membros} controls playsInline preload="none" className="mx-auto aspect-[9/16] max-h-[50vh] rounded-xl bg-black" />
             ) : null}
             <button
               type="button"
