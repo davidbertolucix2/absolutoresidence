@@ -17,7 +17,7 @@ type Step = { target: string; title: string; body: string; since: number };
 export const TOUR_VERSION: Record<TourArea, number> = { membros: 1, admin: 2 };
 
 /** Vídeo de boas-vindas (fica pronto no fim do projeto). Vazio = o vídeo não aparece. */
-export const WELCOME_VIDEO: Partial<Record<TourArea, string>> = { membros: '/video/tutorial-corretor.mp4?v=3' };
+export const WELCOME_VIDEO: Partial<Record<TourArea, string>> = { membros: '/video/tutorial-corretor.mp4?v=4' };
 
 export const TOURS: Record<TourArea, Step[]> = {
   membros: [
