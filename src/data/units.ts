@@ -14,13 +14,34 @@ export type Unit = {
   box: string; // vaga de garagem
   price: number | null; // null = vendida
   status: UnitStatus;
+  /** promoção ativa definida pela gestão (só corretores e gestão veem) */
+  promo?: Promo | null;
 };
+
+export type Promo = { amount: number; until: string };
+
+/** Promoção vale até o fim do dia `until` (AAAA-MM-DD), horário de Brasília. */
+export function promoActive(promo: Promo | null | undefined, now = new Date()): promo is Promo {
+  if (!promo || !(promo.amount > 0) || !promo.until) return false;
+  return now.getTime() <= new Date(`${promo.until}T23:59:59-03:00`).getTime();
+}
+
+/** Preço de venda hoje: tabela menos a promoção ativa. */
+export function salePrice(unit: Pick<Unit, 'price' | 'promo'> | undefined | null): number | null {
+  if (!unit || unit.price == null) return null;
+  return promoActive(unit.promo) ? Math.max(0, unit.price - unit.promo.amount) : unit.price;
+}
+
+export function promoDaysLeft(promo: Promo, now = new Date()): number {
+  const end = new Date(`${promo.until}T23:59:59-03:00`).getTime();
+  return Math.max(0, Math.ceil((end - now.getTime()) / 86_400_000));
+}
 
 export const TABLE_DATE = '11/12/2026';
 export const TABLE_LABEL = 'Tabela de vendas 12/2026';
 export const MOTO_BOX_PRICE = 42000; // tabela 11/12/2026: box para moto R$ 42 mil
-export const MAX_INSTALLMENTS = 72;
-export const COMMISSION_RATE = 0.08;
+export const MAX_INSTALLMENTS = 100;
+export const COMMISSION_RATE = 0.05;
 
 export const ADDRESS = 'Av. Francisco Severiano dos Santos, 717 — Porto Belo/SC';
 export const MATRICULAS = 'Matrículas 13.904 e 13.892 do Registro de Imóveis de Porto Belo/SC';
@@ -101,7 +122,7 @@ export function seedTable(): Record<string, { status: UnitStatus; price: number 
 }
 
 export type LiveTable = {
-  units: Record<string, { status: UnitStatus; price: number | null }>;
+  units: Record<string, { status: UnitStatus; price: number | null; promo?: Promo | null }>;
   updatedAt: string | null;
   cub: number | null;
 };
@@ -118,6 +139,7 @@ export function applyLiveTable(table: LiveTable) {
     if (!row) continue;
     unit.status = row.status;
     unit.price = row.status === 'vendido' ? null : row.price ?? unit.price;
+    unit.promo = row.status !== 'vendido' && promoActive(row.promo) ? row.promo : null;
     if (unit.status !== 'vendido' && unit.box === '—') unit.box = 'a definir';
   }
   AVAILABLE_UNITS.splice(0, AVAILABLE_UNITS.length, ...UNITS.filter((unit) => unit.status !== 'vendido' && unit.price != null));

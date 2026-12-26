@@ -13,11 +13,8 @@ export type SignatureMeta = { signerName: string; signerCpf: string; signatureMe
 
 const FONTS = [
   { family: 'Great Vibes', size: 64 },
-  { family: 'Allura', size: 66 },
   { family: 'Dancing Script', size: 54 },
-  { family: 'Sacramento', size: 66 },
-  { family: 'Parisienne', size: 54 },
-  { family: 'Mrs Saint Delafield', size: 66 },
+  { family: 'Allura', size: 66 },
 ];
 const FONTS_URL = `https://fonts.googleapis.com/css2?${FONTS.map((f) => `family=${f.family.replace(/ /g, '+')}`).join('&')}&display=swap`;
 

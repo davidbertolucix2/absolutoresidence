@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Building2, CircleUser, FileText, FolderOpen, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import { YesWordmark } from '../../chrome';
 import { useStore } from '../../store';
+import { NotificationBell } from '../../notify';
 import { InstallAppButton, usePwaArea } from '../../pwa';
 import { GuidedTour, HelpButton } from '../../tour';
 import { ThemeToggle, useAreaTheme } from '../../theme';
@@ -140,9 +141,12 @@ function MembersLayout() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       <aside className="print:hidden hidden flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pb-6 pt-6 lg:flex lg:sticky lg:top-0 lg:h-dvh">
-        <Link to="/membros" className="px-2">
-          <YesWordmark sub="Corretores" />
-        </Link>
+        <div className="flex items-start justify-between gap-2">
+          <Link to="/membros" className="px-2">
+            <YesWordmark sub="Corretores" />
+          </Link>
+          <NotificationBell area="membros" />
+        </div>
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{currentRep?.fullName}</p>
         {currentRep?.creci ? <p className="px-2 text-[10px] uppercase tracking-widest text-[color:var(--ov-gold)]">CRECI {currentRep.creci}</p> : null}
         <nav className="mt-6 flex-1 space-y-1">
@@ -178,6 +182,7 @@ function MembersLayout() {
               <YesWordmark sub="Corretores" />
             </Link>
             <span className="ml-auto" />
+            <NotificationBell area="membros" />
             <InstallAppButton area="membros" className="!px-3 !py-1.5" />
             <ThemeToggle compact />
             <button type="button" onClick={logout} aria-label="Sair" className="grid h-9 w-9 place-items-center rounded-full text-[color:var(--ov-muted)]">

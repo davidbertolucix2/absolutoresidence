@@ -1,5 +1,5 @@
 import { formatArea, formatBRL, getUnit, KIND_LABEL, tableMeta, type Unit } from '../data/units';
-import { computeFlow, flowTitle, type FlowResult } from '../data/payment';
+import { computeFlow, dacaoTitle, flowTitle, type FlowResult } from '../data/payment';
 import { BRAND, getDevelopment, type Development } from '../data/developments';
 import type { Client, CompanyInfo, ContractRecord, RepProfile } from './types';
 import { contractCommission } from './commission';
@@ -73,8 +73,10 @@ export function buildReservation(record: ContractRecord, client: Client, rep: Re
       `Pelo presente termo, o(a) PROMISSÁRIO(A) COMPRADOR(A) manifesta interesse na aquisição da ${info.label.toLowerCase()} do empreendimento ${info.development.name} ` +
       `(${info.development.city}), conforme proposta ${record.number} no valor de ${formatBRL(flow.total, 2)} (${flowTitle(record.flow).toLowerCase()}), ` +
       `e solicita a RESERVA da unidade mediante o pagamento de sinal de ${formatBRL(amount, 2)} via Pix, em favor de ${company.pixName || BRAND.reservationPayee}.\n\n` +
-      'A reserva fica condicionada à confirmação do sinal e à aprovação da proposta pela PROMITENTE VENDEDORA, que enviará o instrumento particular de promessa de compra e venda para assinatura. ' +
-      `O valor do sinal será abatido da entrada; não aprovada a proposta, será devolvido integralmente. Intermediação: ${blank(rep.fullName)}${rep.creci ? `, CRECI ${rep.creci}` : ''}.`,
+      `${flow.dacao > 0 ? `A proposta inclui dação em pagamento de ${formatBRL(flow.dacao, 2)} (${(record.flow.dacao || []).map(dacaoTitle).join('; ')}), sujeita à avaliação da PROMITENTE VENDEDORA.\n\n` : ''}` +
+      `A reserva é válida por 48 (quarenta e oito) horas a contar desta data e fica condicionada ao pagamento do sinal nesse prazo e à aprovação da proposta pela PROMITENTE VENDEDORA. Sem o pagamento do sinal no prazo, a reserva e a proposta perdem o efeito automaticamente. ` +
+      'A PROMITENTE VENDEDORA poderá aprovar a proposta ou apresentar contraproposta. Aprovada a proposta ou aceita a contraproposta, as partes seguem diretamente para o instrumento particular de promessa de compra e venda e para o pagamento da entrada, sem necessidade de nova assinatura deste termo. ' +
+      `O valor do sinal será abatido da entrada. Caso a proposta não seja aprovada e a contraproposta não seja aceita pelo(a) PROMISSÁRIO(A) COMPRADOR(A), o sinal será devolvido integralmente. Intermediação: ${blank(rep.fullName)}${rep.creci ? `, CRECI ${rep.creci}` : ''}.`,
     amount,
   };
 }

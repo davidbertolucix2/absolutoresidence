@@ -2,16 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fieldClass, primaryBtn, secondaryBtn, YesWordmark } from '../../chrome';
 import { buildContract } from '../../contracts';
 import { daysBetween, formatDate, whatsappHref } from '../../format';
-import { contractCommission } from '../../commission';
 import { useStore } from '../../store';
 import { crmApi, getAdminKey, setAdminKey } from '../../crmApi';
 import { SignPanel } from '../../SignPanel';
 import { ClientEditor } from '../../ClientEditor';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { FlowEditor } from '../../FlowEditor';
+import { markSeen } from '../../notify';
 import { CRM_STAGES, PIX_LABEL, STAGE_LABEL, STAGE_TONE, STALE_DAYS } from '../../crm';
 import type { ContractRecord, CrmStage } from '../../types';
+import type { Clause } from '../../contractModel';
 import { formatBRL, unitPlan } from '../../../data/units';
-import { flowTitle, lineAmount } from '../../../data/payment';
+import { computeFlow, dacaoTitle, flowTitle, lineAmount, type FlowInput } from '../../../data/payment';
 import { BRAND, DEVELOPMENT_LIST, getDevelopment, type DevelopmentId } from '../../../data/developments';
 
 type Conn = { state: 'loading' | 'online' | 'local' | 'auth'; message: string; at: string | null };
@@ -28,6 +30,22 @@ export function AdminPropostas() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [lostReason, setLostReason] = useState('');
+  const [params] = useSearchParams();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Clause[]>([]);
+
+  // aviso do sino: ?ver=id abre a ficha da proposta
+  useEffect(() => {
+    const ver = params.get('ver');
+    if (!ver) return;
+    setOpenId(ver);
+    markSeen('admin', 'gestao', ver);
+    setTimeout(() => document.getElementById('ficha')?.scrollIntoView({ behavior: 'smooth' }), 300);
+  }, [params]);
+  useEffect(() => {
+    setEditing(false);
+    if (openId) markSeen('admin', 'gestao', openId);
+  }, [openId]);
 
   useEffect(() => {
     document.title = 'CRM de propostas — YES Construtora';
@@ -74,6 +92,18 @@ export function AdminPropostas() {
   const openClient = open ? clientOf(open) : undefined;
   const openRep = open ? repOf(open) : undefined;
   const doc = open && openClient && openRep ? buildContract(open, openClient, openRep, data.company) : null;
+  const clauses: Clause[] = editing ? draft : open?.contractDraft?.clauses ?? doc?.clauses ?? [];
+
+  const approve = (record: ContractRecord) => void updateCrm(record.id, { stage: 'aprovada', counter: record.counter ?? null }, `Proposta aprovada pela construtora (${formatBRL(record.total, 2)}). Seguir para o contrato e a entrada.`);
+  const sendCounter = (record: ContractRecord, flow: FlowInput, note: string) => {
+    const total = computeFlow(record.unitPrice, flow).total;
+    const counter = { unitPrice: record.unitPrice, flow, total, note: note.trim(), at: new Date().toISOString(), by: data.session?.name ?? 'Gestão' };
+    void updateCrm(record.id, { stage: 'contraproposta', counter }, `Contraproposta da construtora: ${formatBRL(total, 2)}${note.trim() ? ` · ${note.trim()}` : ''}`);
+  };
+  const saveDraft = (record: ContractRecord) => {
+    void updateCrm(record.id, { contractDraft: { clauses: draft, editedAt: new Date().toISOString(), by: data.session?.name ?? 'Gestão' } }, 'Contrato revisado e salvo pela gestão');
+    setEditing(false);
+  };
 
   const active = list.filter((r) => r.stage !== 'perdida' && r.stage !== 'vendida');
   const won = list.filter((r) => r.stage === 'vendida');
@@ -261,7 +291,7 @@ export function AdminPropostas() {
                   </h2>
                   <p className="mt-1 text-sm text-[color:var(--ov-muted)]">
                     Corretor {openRep?.fullName}
-                    {openRep?.creci ? ` · CRECI ${openRep.creci}` : ''} · comissão {formatBRL(contractCommission(open), 2)}
+                    {openRep?.creci ? ` · CRECI ${openRep.creci}` : ''}
                   </p>
                 </div>
                 <button type="button" className={secondaryBtn} onClick={() => setOpenId(null)}>
@@ -270,7 +300,7 @@ export function AdminPropostas() {
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2">
-                {CRM_STAGES.map((s) => (
+                {CRM_STAGES.filter((s) => s.id !== 'contraproposta' || open.stage === 'contraproposta').map((s) => (
                   <button
                     key={s.id}
                     type="button"
@@ -282,7 +312,8 @@ export function AdminPropostas() {
                   </button>
                 ))}
               </div>
-              <input id="motivo" className={`${fieldClass} mt-3`} placeholder="Motivo (obrigatório para marcar como perdida)" value={lostReason} onChange={(e) => setLostReason(e.target.value)} />
+              <input id="motivo" className={`${fieldClass} mt-3`} placeholder="Motivo (obrigatório para encerrar)" value={lostReason} onChange={(e) => setLostReason(e.target.value)} />
+              {['nova', 'analise', 'contraproposta'].includes(open.stage) ? <Decision key={`d-${open.id}-${open.counter?.at ?? ''}`} record={open} onApprove={() => approve(open)} onCounter={(flow, note) => sendCounter(open, flow, note)} /> : null}
               {open.lostReason ? <p className="mt-2 text-xs text-[color:var(--ov-danger)]">Motivo registrado: {open.lostReason}</p> : null}
 
               <div className="mt-5 rounded-2xl border border-[color:var(--ov-line)] p-4 text-sm">
@@ -355,6 +386,52 @@ export function AdminPropostas() {
 
           <SignPanel key={open.id} doc={doc} onEntry={(entry) => mergeRef.current([entry])} />
 
+          {/* contrato: só a gestão revisa, edita, salva, baixa ou encaminha */}
+          <section className="ov-card flex flex-wrap items-center gap-2 p-4 print:hidden">
+            <p className="mr-auto text-sm">
+              <b>Contrato</b>
+              <span className="text-[color:var(--ov-muted)]">
+                {' '}
+                · {open.contractDraft ? `revisado por ${open.contractDraft.by} em ${formatDate(open.contractDraft.editedAt)}` : 'gerado do modelo da YES com os valores da proposta'}
+              </span>
+            </p>
+            {editing ? (
+              <>
+                <button type="button" className={primaryBtn} onClick={() => saveDraft(open)}>
+                  Salvar contrato
+                </button>
+                <button type="button" className={secondaryBtn} onClick={() => setEditing(false)}>
+                  Cancelar
+                </button>
+                <button type="button" className="ov-btn text-xs text-[color:var(--ov-muted)]" onClick={() => doc && setDraft(doc.clauses.map((c) => ({ ...c })))}>
+                  Voltar ao texto do modelo
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={secondaryBtn}
+                  onClick={() => {
+                    setDraft(clauses.map((c) => ({ ...c })));
+                    setEditing(true);
+                  }}
+                >
+                  Editar contrato
+                </button>
+                <button type="button" className={secondaryBtn} onClick={() => doc && downloadWord(doc.title, open, openClient?.name ?? '', clauses, doc)}>
+                  Baixar Word
+                </button>
+                <button type="button" className={secondaryBtn} onClick={() => window.print()}>
+                  PDF / imprimir
+                </button>
+                <button type="button" className={primaryBtn} onClick={() => doc && void forwardContract(doc.title, open, openClient?.name ?? '', openClient?.email ?? '', clauses, doc)}>
+                  Encaminhar
+                </button>
+              </>
+            )}
+          </section>
+
           {/* espelho do contrato: unidade e fluxo em cima, cláusulas, assinaturas */}
           <article className="rounded-3xl bg-[#f7f3ec] p-6 text-[#14110c] shadow-2xl print:rounded-none print:p-0 print:shadow-none sm:p-12">
             <div className="flex items-start justify-between gap-4">
@@ -420,13 +497,35 @@ export function AdminPropostas() {
               </div>
             </div>
 
+            {open.flow.dacao?.length ? (
+              <div className="mt-4 rounded-xl border border-black/10 bg-white/60 p-3 text-xs">
+                <b>Dação em pagamento:</b>{' '}
+                {open.flow.dacao.map((d) => `${dacaoTitle(d)} (${formatBRL(d.accepted ?? d.value, 2)}${d.accepted != null && d.accepted !== d.value ? `; avaliação ${formatBRL(d.value, 2)}` : ''})`).join(' · ')}
+              </div>
+            ) : null}
             <div className="mt-10 space-y-5 text-sm leading-relaxed">
-              {doc.clauses.map((clause) => (
-                <section key={clause.heading}>
-                  <h3 className="font-semibold">{clause.heading}</h3>
-                  <p className="mt-1 whitespace-pre-wrap opacity-80">{clause.body}</p>
-                </section>
-              ))}
+              {clauses.map((clause, i) =>
+                editing ? (
+                  <section key={i} className="print:hidden">
+                    <input
+                      className="w-full rounded-lg border border-black/15 bg-white px-3 py-2 font-semibold"
+                      value={clause.heading}
+                      onChange={(e) => setDraft((d) => d.map((c, j) => (j === i ? { ...c, heading: e.target.value } : c)))}
+                    />
+                    <textarea
+                      className="mt-1 w-full rounded-lg border border-black/15 bg-white px-3 py-2 leading-relaxed"
+                      rows={Math.min(30, Math.max(4, Math.ceil(clause.body.length / 90)))}
+                      value={clause.body}
+                      onChange={(e) => setDraft((d) => d.map((c, j) => (j === i ? { ...c, body: e.target.value } : c)))}
+                    />
+                  </section>
+                ) : (
+                  <section key={i}>
+                    <h3 className="font-semibold">{clause.heading}</h3>
+                    <p className="mt-1 whitespace-pre-wrap opacity-80">{clause.body}</p>
+                  </section>
+                ),
+              )}
             </div>
 
             <div className="mt-10 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-8 text-sm sm:grid-cols-2">
@@ -508,4 +607,99 @@ function Stat({ label, value, hint }: { label: string; value: string; hint: stri
       <p className="mt-1 truncate text-xs text-[color:var(--ov-muted)]">{hint}</p>
     </article>
   );
+}
+
+/** Aprovar como está, ou montar a contraproposta (valores e quanto a construtora aceita em cada bem). */
+function Decision({ record, onApprove, onCounter }: { record: ContractRecord; onApprove: () => void; onCounter: (flow: FlowInput, note: string) => void }) {
+  const [mode, setMode] = useState<'idle' | 'counter'>('idle');
+  const [flow, setFlow] = useState<FlowInput>(() => record.counter?.flow ?? record.flow);
+  const [note, setNote] = useState(record.counter?.note ?? '');
+  const result = computeFlow(record.unitPrice, flow);
+  const ok = result.balanced && !result.warnings.length;
+  return (
+    <div className="mt-5 rounded-2xl border border-[color:var(--ov-gold)]/50 p-4 text-sm">
+      <p className="font-semibold">Resposta da construtora</p>
+      {record.counter ? (
+        <p className="mt-1 text-xs text-[color:var(--ov-muted)]">
+          Contraproposta enviada em {formatDate(record.counter.at)}: {formatBRL(record.counter.total, 2)} · aguardando o cliente pelo corretor
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-[color:var(--ov-muted)]">Proposta do corretor: {formatBRL(record.total, 2)}</p>
+      )}
+      {mode === 'idle' ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {record.stage !== 'contraproposta' ? (
+            <button type="button" className={primaryBtn} onClick={onApprove}>
+              Aprovar como está
+            </button>
+          ) : null}
+          <button type="button" className={secondaryBtn} onClick={() => setMode('counter')}>
+            {record.counter ? 'Ajustar contraproposta' : 'Fazer contraproposta'}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <FlowEditor price={record.unitPrice} flow={flow} onChange={setFlow} mode="gestao" />
+          <textarea className={fieldClass} rows={2} placeholder="Recado para o corretor e o cliente (opcional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={primaryBtn} disabled={!ok} onClick={() => onCounter(flow, note)}>
+              Enviar contraproposta ({formatBRL(result.total, 2)})
+            </button>
+            <button type="button" className={secondaryBtn} onClick={() => setMode('idle')}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Doc = NonNullable<ReturnType<typeof buildContract>>;
+
+const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Contrato em HTML compatível com o Word (.doc): abre e edita no Word, Google Docs ou LibreOffice. */
+function contractHtml(title: string, record: ContractRecord, clientName: string, clauses: Clause[], doc: Doc) {
+  const rows = doc.flow.lines.map((l) => `<tr><td>${esc(l.label)}<br><small>${esc(l.when)}</small></td><td align="right">${esc(lineAmount(l))}</td><td align="right">${esc(formatBRL(l.total, 2))}</td></tr>`).join('');
+  const body = clauses.map((c) => `<h3>${esc(c.heading)}</h3>${esc(c.body).split('\n').map((p) => `<p>${p || '&nbsp;'}</p>`).join('')}`).join('');
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:14pt}h3{font-size:11pt;margin:14pt 0 4pt}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccc;padding:4pt;font-size:10pt}small{color:#666}</style></head><body>
+<h1>${esc(title)}</h1><p>${esc(record.number)} · ${esc(doc.development.name)} · ${esc(doc.unitLabel)} · ${esc(clientName)}</p>
+<table><tr><th align="left">Fluxo</th><th align="right">Parcelas</th><th align="right">Total</th></tr>${rows}<tr><td><b>Valor total</b></td><td></td><td align="right"><b>${esc(formatBRL(doc.flow.total, 2))}</b></td></tr></table>
+${body}
+<p>&nbsp;</p><p>_______________________________<br>${esc(clientName)} · Promissário(a) comprador(a)</p>
+<p>_______________________________<br>${esc(doc.company.legalName)} · Promitente vendedora</p>
+<p>_______________________________<br>${esc(doc.rep.fullName)} · Corretor(a)</p>
+<p>_______________________________ &nbsp; _______________________________<br>Testemunha 1 &nbsp; Testemunha 2</p></body></html>`;
+}
+
+function contractFile(title: string, record: ContractRecord, clientName: string, clauses: Clause[], doc: Doc) {
+  const name = `Contrato ${record.number} ${clientName}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() + '.doc';
+  return new File(['\ufeff' + contractHtml(title, record, clientName, clauses, doc)], name, { type: 'application/msword' });
+}
+
+function downloadWord(title: string, record: ContractRecord, clientName: string, clauses: Clause[], doc: Doc) {
+  const file = contractFile(title, record, clientName, clauses, doc);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/** Encaminhar: no celular abre o compartilhar (WhatsApp, e-mail…); no computador baixa o arquivo e abre o e-mail. */
+async function forwardContract(title: string, record: ContractRecord, clientName: string, clientEmail: string, clauses: Clause[], doc: Doc) {
+  const file = contractFile(title, record, clientName, clauses, doc);
+  const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
+  try {
+    if (nav.canShare?.({ files: [file] })) {
+      await nav.share({ title, text: `${title} · ${record.number}`, files: [file] });
+      return;
+    }
+  } catch {
+    return; // cancelou
+  }
+  downloadWord(title, record, clientName, clauses, doc);
+  window.location.href = `mailto:${encodeURIComponent(clientEmail)}?subject=${encodeURIComponent(`Contrato ${record.number} · ${doc.development.name}`)}&body=${encodeURIComponent(`Olá ${clientName.split(' ')[0] || ''},\n\nSegue em anexo o contrato da ${doc.unitLabel} (${doc.development.name}) para conferência e assinatura.\n\nYES Construtora`)}`;
 }

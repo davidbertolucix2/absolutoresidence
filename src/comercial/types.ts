@@ -37,7 +37,7 @@ export type ContractSignature = {
 };
 
 /** Etapas do funil de propostas no CRM da gestão. */
-export type CrmStage = 'nova' | 'analise' | 'aprovada' | 'contrato' | 'vendida' | 'perdida';
+export type CrmStage = 'nova' | 'analise' | 'contraproposta' | 'aprovada' | 'contrato' | 'vendida' | 'perdida';
 export type PixStatus = 'pendente' | 'informado' | 'confirmado';
 
 export type Reservation = {
@@ -54,6 +54,23 @@ export type Reservation = {
 };
 
 export type Activity = { at: string; by: string; text: string };
+
+/** Contraproposta da construtora: valores ajustados pela gestão (oferta, dação aceita, fluxo). */
+export type CounterOffer = {
+  unitPrice: number;
+  flow: FlowInput;
+  total: number;
+  note: string;
+  at: string;
+  by: string;
+};
+
+/** Contrato revisado/editado pela gestão (texto final que sai para assinatura). */
+export type ContractDraft = {
+  clauses: { heading: string; body: string }[];
+  editedAt: string;
+  by: string;
+};
 
 /** Unidade digitada à mão (empreendimento sem tabela cadastrada, ex.: Prime). */
 export type ManualUnit = { label: string; description: string; price: number };
@@ -146,6 +163,18 @@ export type ContractRecord = {
   lostReason: string;
   syncedAt: string | null;
   signature?: ContractSignature | null;
+  /** promoção vigente quando a proposta foi feita (preço congelado já com o desconto) */
+  promo?: { amount: number; until: string } | null;
+  counter?: CounterOffer | null;
+  /** resposta do cliente à contraproposta, registrada pelo corretor */
+  clientDecision?: 'aceita' | 'recusada' | null;
+  /** última ação da gestão (o sino do corretor compara com o que ele já viu) */
+  adminUpdatedAt?: string | null;
+  adminAction?: string;
+  /** última ação do corretor (o sino da gestão) */
+  repUpdatedAt?: string | null;
+  repAction?: string;
+  contractDraft?: ContractDraft | null;
 };
 
 export type Session = {

@@ -447,3 +447,61 @@ html { transition: background-color 0.2s ease; }
 /* listas roláveis de lado no celular, sem barra de rolagem aparente */
 .no-scrollbar { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ---- Site do Absoluto em tema claro (fachada de dia). Áreas com foto de fundo continuam com texto claro. ---- */
+.ab-light {
+  --ov-bg: #f6f3ee;
+  --ov-bg-2: #ffffff;
+  --ov-card: #ffffff;
+  --ov-gold: #b8955a;
+  --ov-gold-2: #8a6a33;
+  --ov-cream: #1d1b18;
+  --ov-muted: #6a6560;
+  --ov-line: rgba(138, 106, 51, 0.22);
+  background: var(--ov-bg);
+  color: var(--ov-cream);
+}
+/* blocos sobre foto: volta a paleta escura só dentro deles */
+.ab-light .ab-page-hero, .ab-light .ab-zoomreveal-text, .ab-light .ab-explore-card, .ab-light .ab-next, .ab-light .ab-closing, .ab-light .ab-tower, .ab-light .ab-drawer-plan span {
+  --ov-cream: #f3eee5;
+  --ov-muted: #c9ccd2;
+  --ov-gold-2: #ead7b0;
+  --ov-line: rgba(234, 215, 176, 0.28);
+  color: var(--ov-cream);
+}
+.ab-light .ov-nav.is-scrolled { background: rgba(246, 243, 238, 0.92); border-bottom: 1px solid var(--ov-line); }
+.ab-light .ov-nav:not(.is-scrolled) { background: transparent; }
+.ab-light .ab-menu { background: var(--ov-bg); }
+.ab-light .ab-icon-btn { background: rgba(29, 27, 24, 0.04); color: var(--ov-cream); }
+.ab-light .ov-btn-ghost { background: rgba(29, 27, 24, 0.03); color: var(--ov-cream); border-color: rgba(29, 27, 24, 0.18); }
+.ab-light .ab-page-hero .ov-btn-ghost, .ab-light .ab-closing .ov-btn-ghost { background: rgba(255, 255, 255, 0.08); color: #f3eee5; border-color: rgba(255, 255, 255, 0.35); }
+.ab-light .ov-card, .ab-light .ab-unit-card, .ab-light .ab-floor-list button, .ab-light .ab-typo { background: #ffffff; box-shadow: 0 14px 40px -28px rgba(29, 27, 24, 0.35); }
+.ab-light .ab-price.is-sold { background: rgba(29, 27, 24, 0.03); }
+.ab-light .ab-amenity-list span, .ab-light .ab-chip { background: #ffffff; }
+.ab-light .ab-slot.is-sold { background: rgba(29, 27, 24, 0.45); }
+.ab-light .ab-drawer-backdrop { background: rgba(29, 27, 24, 0.35); }
+.ab-light .ab-explore-text em { color: rgba(243, 238, 229, 0.8); }
+.ab-light ::selection { background: rgba(184, 149, 90, 0.3); }
+.ab-light .logo-auto { filter: invert(1); }
+
+/* Hero de dia: prédio inteiro, sem corte */
+.ab-dayhero { position: relative; overflow: hidden; background: linear-gradient(180deg, #cfe0f2 0%, #e7eef5 45%, var(--ov-bg) 100%); padding-top: 84px; }
+.ab-dayhero-grid { display: grid; gap: 1.5rem; align-items: end; }
+.ab-dayhero-text { padding-top: 1.5rem; }
+.ab-dayhero-logo { width: clamp(150px, 22vw, 230px); height: auto; }
+.ab-dayhero-title { margin-top: 0.9rem; font-size: clamp(2.8rem, min(8vw, 12vh), 6.5rem); line-height: 0.95; letter-spacing: -0.02em; font-weight: 400; color: #1d1b18; }
+.ab-dayhero-sub { margin-top: 1.25rem; max-width: 32rem; font-size: clamp(1rem, 1.3vw, 1.1rem); line-height: 1.65; color: #4b4741; }
+.ab-dayhero .ab-hero-stats { border-top-color: rgba(29, 27, 24, 0.14); }
+.ab-dayhero .ab-hero-stats dt { color: #6a6560; }
+.ab-dayhero-media { display: flex; justify-content: center; align-items: flex-end; }
+.ab-dayhero-media img { display: block; width: 100%; max-width: 560px; height: auto; object-fit: contain; border-radius: 1.25rem 1.25rem 0 0; }
+@media (min-width: 900px) {
+  .ab-dayhero { min-height: 100svh; display: flex; align-items: flex-end; }
+  .ab-dayhero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 3rem; width: 100%; }
+  .ab-dayhero-text { padding-bottom: clamp(2.5rem, 7vh, 5rem); }
+  .ab-dayhero-media img { width: auto; max-width: 100%; max-height: calc(100svh - 100px); }
+}
+.ab-amenity-btn { display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--ov-gold); border-radius: 999px; padding: 0.55rem 1rem; font-size: 0.85rem; background: rgba(184, 149, 90, 0.1); color: var(--ov-cream); cursor: pointer; transition: background 0.2s, transform 0.2s; }
+.ab-amenity-btn::after { content: '↗'; font-size: 0.75rem; color: var(--ov-gold); }
+.ab-amenity-btn:hover { background: rgba(184, 149, 90, 0.22); transform: translateY(-1px); }
+.ab-band-lazer { fill: rgba(140, 210, 230, 0.14); stroke: rgba(234, 215, 176, 0.65); stroke-dasharray: 10 7; }

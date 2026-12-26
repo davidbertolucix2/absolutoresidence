@@ -14,7 +14,7 @@ export type TourArea = 'membros' | 'admin';
 type Step = { target: string; title: string; body: string; since: number };
 
 /** Versão atual do tour de cada área. Ao adicionar um passo, use since = nova versão e suba aqui. */
-export const TOUR_VERSION: Record<TourArea, number> = { membros: 1, admin: 2 };
+export const TOUR_VERSION: Record<TourArea, number> = { membros: 1, admin: 3 };
 
 /** Vídeo de boas-vindas (fica pronto no fim do projeto). Vazio = o vídeo não aparece. */
 export const WELCOME_VIDEO: Partial<Record<TourArea, string>> = { membros: '/video/tutorial-corretor.mp4?v=4' };
@@ -36,7 +36,7 @@ export const TOURS: Record<TourArea, Step[]> = {
     { target: 'nav-propostas', since: 1, title: 'Propostas · CRM', body: 'Todas as propostas dos corretores chegam aqui. Mude a etapa (negociação, reserva, contrato, vendida), confirme o Pix, complete os dados do comprador, gere o contrato e envie para assinatura.' },
     { target: 'nav-tabela', since: 1, title: 'Tabela de vendas', body: 'Preço e situação de cada unidade. Atualiza sozinha pela tabela do Drive; aqui também dá para editar unidade, reajustar por % ou CUB e subir uma tabela em PDF/Excel.' },
     { target: 'nav-corretores', since: 1, title: 'Corretores', body: 'Quem tem acesso. Corretores entram sozinhos com Google; aqui você bloqueia quem não deve vender e convida a equipe da gestão.' },
-    { target: 'nav-comissoes', since: 1, title: 'Comissões', body: 'Comissão de cada venda e a situação do pagamento ao corretor (a receber, liberada, paga).' },
+    { target: 'nav-clientes', since: 3, title: 'Clientes', body: 'Todos os clientes cadastrados pelos corretores, com o corretor de cada um. Dá para filtrar por corretor e exportar a lista.' },
     { target: 'nav-ranking', since: 1, title: 'Ranking', body: 'Corretores ordenados por VGV vendido. Só a gestão vê; os corretores não têm acesso.' },
     { target: 'nav-empresa', since: 1, title: 'Empresa', body: 'Dados da YES usados nos contratos e no Pix: razão social, CNPJ, endereço, representante, banco e chave Pix.' },
     { target: 'nav-testes', since: 1, title: 'Dados de teste', body: 'Apague propostas, clientes e corretores criados para testar, sem afetar os números reais.' },
@@ -58,7 +58,7 @@ const HELP: { prefix: string; title: string; body: string[] }[] = [
   { prefix: '/admin/propostas', title: 'Propostas · CRM', body: ['Arraste a proposta pelas etapas (ou mude no detalhe).', 'Confirme o Pix quando cair na conta: a unidade fica reservada.', '“Dados do comprador”: complete o que faltar antes do contrato.', 'O espelho do contrato sai no modelo da YES; “Assinatura eletrônica” envia por D4Sign ou DocuSign e o PDF assinado volta para cá.'] },
   { prefix: '/admin/tabela', title: 'Tabela de vendas', body: ['A tabela do Drive é lida sozinha (a cada 15 min e todo dia); “Ler o Drive agora” força a leitura.', 'Toque numa unidade para mudar preço ou situação.', 'Reajuste em % por tipologia ou pela variação do CUB/SC.', '“Subir tabela nova” aceita PDF, Excel ou CSV e mostra o que vai mudar antes de gravar.'] },
   { prefix: '/admin/cadastros', title: 'Corretores', body: ['Corretores entram sozinhos com a conta Google, já liberados. Bloqueie quem não deve vender.', 'Convidar: só para a equipe da gestão. Digite o e-mail Google e envie o convite por WhatsApp ou e-mail.', '“Tornar gestão” dá acesso a este painel (e tira da área do corretor).'] },
-  { prefix: '/admin/comissoes', title: 'Comissões', body: ['Comissão de cada venda e a situação do pagamento ao corretor.'] },
+  { prefix: '/admin/clientes', title: 'Clientes', body: ['Lista completa dos clientes, com o corretor que cadastrou.', 'O mesmo cliente pode aparecer com mais de um corretor: a linha fica marcada.'] },
   { prefix: '/admin/ranking', title: 'Ranking', body: ['VGV vendido por corretor. Só a gestão vê.'] },
   { prefix: '/admin/empresa', title: 'Empresa', body: ['Dados que entram no contrato e no Pix da reserva. Confira antes de gerar contratos.'] },
   { prefix: '/admin/testes', title: 'Dados de teste', body: ['Exclua o que foi criado para testar. A unidade reservada por uma proposta excluída volta a ficar disponível.'] },

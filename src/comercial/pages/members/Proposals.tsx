@@ -4,27 +4,17 @@ import { fieldClass, labelClass, primaryBtn, secondaryBtn, YesWordmark } from '.
 import { SignatureField } from '../../SignatureField';
 import { buildReservation } from '../../contracts';
 import { formatCpf, formatDate, formatPhone } from '../../format';
-import { contractCommission } from '../../commission';
 import { useStore } from '../../store';
 import { crmApi } from '../../crmApi';
-import { PIX_LABEL, STAGE_LABEL, STAGE_TONE } from '../../crm';
+import { expiresAt, PIX_LABEL, REP_STAGE_LABEL, STAGE_TONE } from '../../crm';
 import { MoneyField } from '../../MoneyField';
 import { PixCard } from '../../PixCard';
-import type { CommissionStatus, ContractStatus } from '../../types';
-import {
-  AVAILABLE_UNITS,
-  COMMISSION_RATE,
-  FLOORS,
-  formatArea,
-  formatBRL,
-  getUnit,
-  KIND_LABEL,
-  KIND_SHORT,
-  MAX_INSTALLMENTS,
-  MOTO_BOX_PRICE,
-  unitPlan,
-} from '../../../data/units';
-import { computeFlow, deriveKind, ENTRY_SHORTCUTS, FLOW_PRESETS, flowTitle, lineAmount, presetFlow, shareOf, type FlowInput, type FlowKind } from '../../../data/payment';
+import { FlowEditor } from '../../FlowEditor';
+import { DEFAULT_COMPANY } from '../../seed';
+import { isUnread, markSeen } from '../../notify';
+import type { ContractRecord, ContractStatus, CrmStage } from '../../types';
+import { AVAILABLE_UNITS, FLOORS, formatArea, formatBRL, getUnit, KIND_LABEL, KIND_SHORT, MOTO_BOX_PRICE, promoActive, promoDaysLeft, salePrice, unitPlan } from '../../../data/units';
+import { computeFlow, dacaoTitle, flowTitle, lineAmount, presetFlow, type FlowInput } from '../../../data/payment';
 import { BRAND, DEVELOPMENT_LIST, getDevelopment, type DevelopmentId } from '../../../data/developments';
 
 export const CONTRACT_LABEL: Record<ContractStatus, string> = {
@@ -34,16 +24,18 @@ export const CONTRACT_LABEL: Record<ContractStatus, string> = {
   pago: 'Entrada confirmada',
 };
 
-const COMMISSION_STATUS: Record<CommissionStatus, string> = {
-  pendente: 'Comissão pendente',
-  a_receber: 'Comissão a receber',
-  recebido: 'Comissão recebida',
-  bloqueado: 'Comissão bloqueada',
-};
+type Filter = 'todas' | 'aguardando' | 'contraproposta' | 'aprovadas' | 'encerradas';
+const FILTERS: { id: Filter; label: string; stages: CrmStage[] }[] = [
+  { id: 'todas', label: 'Todas', stages: [] },
+  { id: 'aguardando', label: 'Aguardando aprovação', stages: ['nova', 'analise'] },
+  { id: 'contraproposta', label: 'Contraproposta', stages: ['contraproposta'] },
+  { id: 'aprovadas', label: 'Aprovadas', stages: ['aprovada', 'contrato', 'vendida'] },
+  { id: 'encerradas', label: 'Encerradas', stages: ['perdida'] },
+];
 
 export function MembersProposals() {
   const store = useStore();
-  const { currentRep, clientsOf, contractsOf, createContract, signReservation, informPix, syncContract, applyRemoteStatuses, upsertClient, reservedUnits, data } = store;
+  const { currentRep, clientsOf, contractsOf, createContract, signReservation, informPix, syncContract, applyRemoteStatuses, upsertClient, reservedUnits, decideCounter, data } = store;
   const rep = currentRep!;
   const [params, setParams] = useSearchParams();
   const clients = clientsOf(rep.id);
@@ -64,7 +56,10 @@ export function MembersProposals() {
   const [manualDesc, setManualDesc] = useState('');
   const [manualPrice, setManualPrice] = useState(0);
   const [flow, setFlow] = useState<FlowInput>(() => presetFlow('mensal'));
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(params.get('ver'));
+  const [filter, setFilter] = useState<Filter>('todas');
+  const [showFee, setShowFee] = useState(false);
+  const [deciding, setDeciding] = useState(false);
   const [quickName, setQuickName] = useState('');
   const [quickPhone, setQuickPhone] = useState('');
   const [quickCpf, setQuickCpf] = useState('');
@@ -96,16 +91,25 @@ export function MembersProposals() {
   }, [records, applyRemoteStatuses]);
 
   const unit = dev.hasTable ? getUnit(unitId) : undefined;
-  const price = dev.hasTable ? unit?.price ?? 0 : manualPrice;
+  const price = dev.hasTable ? salePrice(unit) ?? 0 : manualPrice;
   const result = price > 0 ? computeFlow(price, flow) : null;
-  const commission = result ? result.total * COMMISSION_RATE : 0;
+
+  // aviso do sino: abrir a proposta pelo link (?ver=) marca como vista
+  useEffect(() => {
+    const ver = params.get('ver');
+    if (ver) {
+      setPreviewId(ver);
+      setTimeout(() => document.getElementById('reserva')?.scrollIntoView({ behavior: 'smooth' }), 120);
+    }
+  }, [params]);
 
   // ao trocar unidade/valor, refaz o preset com valores redondos em reais (o corretor ajusta depois)
   const lastPrice = useRef(0);
   useEffect(() => {
     if (!price || price === lastPrice.current) return;
     lastPrice.current = price;
-    setFlow((current) => presetFlow(current.kind, price, current.motoBox, current.discount));
+    // outra unidade: a oferta digitada para a anterior não vale mais; a dação continua
+    setFlow((current) => presetFlow(current.kind, price, current.motoBox, { dacao: current.dacao }));
   }, [price]);
 
   const preview = useMemo(() => {
@@ -117,13 +121,12 @@ export function MembersProposals() {
     return { record, client, doc: buildReservation(record, client, owner, data.company) };
   }, [records, previewId, data.clients, data.company, data.reps, rep]);
 
-  const pickPreset = (kind: FlowKind) => setFlow((current) => presetFlow(kind, price, current.motoBox, current.discount));
-  const setField = (key: keyof FlowInput, value: number | boolean) =>
-    setFlow((current) => {
-      // o tipo acompanha o que foi montado, para o contrato descrever exatamente o combinado
-      const next = { ...current, [key]: value } as FlowInput;
-      return { ...next, kind: deriveKind(next) };
-    });
+  const openPreview = (id: string) => {
+    setPreviewId(id);
+    markSeen('membros', data.session?.email ?? '', id);
+    setTimeout(() => document.getElementById('reserva')?.scrollIntoView({ behavior: 'smooth' }), 60);
+  };
+  const visible = records.filter((item) => filter === 'todas' || FILTERS.find((f) => f.id === filter)!.stages.includes(item.stage));
 
   const addQuickClient = () => {
     if (!quickName.trim()) return;
@@ -263,7 +266,8 @@ export function MembersProposals() {
                       <optgroup key={floor} label={`${floor}º pavimento`}>
                         {list.map((u) => (
                           <option key={u.id} value={u.id} disabled={Boolean(reserved[u.id])}>
-                            {u.id} · {KIND_SHORT[u.kind]} · {formatArea(u.area)} · {formatBRL(u.price ?? 0)}
+                            {u.id} · {KIND_SHORT[u.kind]} · {formatArea(u.area)} · {formatBRL(salePrice(u) ?? 0)}
+                            {promoActive(u.promo) ? ' · promoção' : ''}
                             {reserved[u.id] ? ' · reservada' : ''}
                           </option>
                         ))}
@@ -283,14 +287,21 @@ export function MembersProposals() {
                       <dd>{formatArea(unit.area)}</dd>
                       <dt className="text-[color:var(--ov-muted)]">Box</dt>
                       <dd>{unit.box}</dd>
-                      <dt className="text-[color:var(--ov-muted)]">Tabela</dt>
-                      <dd className="font-semibold text-[color:var(--ov-gold-2)]">{formatBRL(unit.price ?? 0)}</dd>
+                      <dt className="text-[color:var(--ov-muted)]">{promoActive(unit.promo) ? 'Promoção' : 'Tabela'}</dt>
+                      <dd className="font-semibold text-[color:var(--ov-gold-2)]">
+                        {formatBRL(salePrice(unit) ?? 0)}
+                        {promoActive(unit.promo) ? (
+                          <span className="block text-[11px] font-normal text-[color:var(--ov-muted)]">
+                            <s>{formatBRL(unit.price ?? 0)}</s> · −{formatBRL(unit.promo.amount)} · {promoDaysLeft(unit.promo)} dia(s)
+                          </span>
+                        ) : null}
+                      </dd>
                     </dl>
                   </div>
                 ) : null}
                 <label className="flex items-center gap-3 text-sm">
-                  <input type="checkbox" checked={flow.motoBox} onChange={(e) => setField('motoBox', e.target.checked)} className="h-4 w-4 accent-[#c9a96e]" />
-                  Incluir box para moto (2 m² · {formatBRL(MOTO_BOX_PRICE)})
+                  <input type="checkbox" checked={flow.motoBox} onChange={(e) => setFlow((f) => ({ ...f, motoBox: e.target.checked }))} className="h-4 w-4 accent-[#c9a96e]" />
+                  Incluir box para sua moto ({formatBRL(MOTO_BOX_PRICE)})
                 </label>
               </>
             ) : (
@@ -310,90 +321,11 @@ export function MembersProposals() {
 
           {/* 3. Fluxo */}
           <section className="ov-card space-y-4 p-5">
-            <h2 className="ov-serif text-xl">4 · Fluxo de pagamento</h2>
-            <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-2 sm:grid-cols-2">
-              {(Object.keys(FLOW_PRESETS) as FlowKind[]).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => pickPreset(kind)}
-                  className={`rounded-2xl border p-4 text-left transition ${
-                    flow.kind === kind ? 'border-[color:var(--ov-gold)] bg-[color:var(--ov-gold)]/10' : 'border-[color:var(--ov-line)] hover:border-[color:var(--ov-gold)]/60'
-                  }`}
-                >
-                  <p className="font-semibold">{FLOW_PRESETS[kind].label}</p>
-                  <p className="mt-1 text-xs text-[color:var(--ov-muted)]">{FLOW_PRESETS[kind].hint}</p>
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
-              <MoneyField label="Desconto" value={flow.discount} onChange={(v) => setField('discount', v)} hint={result && flow.discount ? `${shareOf(flow.discount, result.gross)} do valor` : 'Sujeito à aprovação'} />
-              {flow.kind !== 'avista' ? (
-                <MoneyField
-                  label="Entrada"
-                  value={flow.entry}
-                  onChange={(v) => setField('entry', v)}
-                  shortcuts={ENTRY_SHORTCUTS}
-                  hint={result ? `${shareOf(flow.entry, result.total)} do valor da proposta` : undefined}
-                />
-              ) : null}
-            </div>
-            {flow.kind !== 'avista' ? (
-              <>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <NumField label="Entrada em (x)" value={flow.entrySplits} min={1} max={12} onChange={(v) => setField('entrySplits', v)} />
-                  <NumField label={`Mensais (até ${MAX_INSTALLMENTS})`} value={flow.months} max={MAX_INSTALLMENTS} onChange={(v) => setField('months', v)} />
-                  <NumField label="Reforços anuais (qtd.)" value={flow.balloons} max={6} onChange={(v) => setField('balloons', v)} />
-                </div>
-                <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-2">
-                  <MoneyField
-                    label="Reforços · soma de todos"
-                    value={flow.balloonsTotal}
-                    onChange={(v) => setField('balloonsTotal', v)}
-                    hint={flow.balloons ? `${flow.balloons} reforço(s) de ${formatBRL(flow.balloonsTotal / Math.max(1, flow.balloons), 2)}` : 'Informe a quantidade de reforços'}
-                  />
-                  <MoneyField label="Parcela das chaves" value={flow.keys} onChange={(v) => setField('keys', v)} />
-                </div>
-              </>
-            ) : null}
-
-            {result ? (
-              <div className="rounded-2xl border border-[color:var(--ov-line)] p-4 text-sm">
-                <table className="w-full">
-                  <tbody>
-                    {result.lines.map((line) => (
-                      <tr key={line.key} className="border-b border-white/5 last:border-0">
-                        <td className="py-2">
-                          {line.label}
-                          {line.key === 'mensais' ? <span className="block text-[11px] text-[color:var(--ov-muted)]">recebe o saldo automaticamente</span> : null}
-                        </td>
-                        <td className="py-2 text-right tabular-nums">{lineAmount(line)}</td>
-                        <td className="hidden py-2 pl-4 text-right tabular-nums text-[color:var(--ov-muted)] sm:table-cell">{formatBRL(line.total, 2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-[color:var(--ov-line)] pt-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-widest text-[color:var(--ov-muted)]">Valor da proposta</p>
-                    <p className="ov-serif text-2xl text-[color:var(--ov-gold-2)]">{formatBRL(result.total, 2)}</p>
-                    {result.discount > 0 ? <p className="text-xs text-[color:var(--ov-muted)]">Tabela {formatBRL(result.gross, 2)} − desconto {formatBRL(result.discount, 2)}</p> : null}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs uppercase tracking-widest text-[color:var(--ov-muted)]">Sua comissão (8%)</p>
-                    <p className="ov-serif text-xl">{formatBRL(commission, 2)}</p>
-                  </div>
-                </div>
-                <p className={`mt-3 rounded-xl px-3 py-2 text-xs font-semibold ${result.balanced && !result.warnings.length ? 'bg-emerald-500/10 text-emerald-300' : 'bg-red-500/10 text-[color:var(--ov-danger)]'}`}>
-                  {result.balanced && !result.warnings.length
-                    ? `✓ Fluxo fecha: soma das parcelas = ${formatBRL(result.sumCheck, 2)}`
-                    : result.warnings.join(' ') || 'Ajuste o fluxo para fechar o valor.'}
-                </p>
-                <p className="mt-2 text-xs text-[color:var(--ov-muted)]">Parcelas corrigidas mensalmente pelo CUB/SC. Descontos e reforços sujeitos à aprovação da construtora.</p>
-              </div>
+            <h2 className="ov-serif text-xl">4 · Oferta e pagamento</h2>
+            {price > 0 ? (
+              <FlowEditor price={price} flow={flow} onChange={setFlow} mode="corretor" commission={showFee} onCommission={setShowFee} />
             ) : (
-              <p className="text-sm text-[color:var(--ov-muted)]">{dev.hasTable ? 'Selecione a unidade para ver o fluxo.' : 'Informe o valor da unidade para ver o fluxo.'}</p>
+              <p className="text-sm text-[color:var(--ov-muted)]">{dev.hasTable ? 'Selecione a unidade para montar a oferta.' : 'Informe o valor da unidade para montar a oferta.'}</p>
             )}
             <button type="submit" className={`${primaryBtn} w-full`} disabled={!canSubmit}>
               Enviar proposta à construtora
@@ -403,35 +335,51 @@ export function MembersProposals() {
 
         <aside>
           <h2 className="ov-serif text-xl">Suas propostas</h2>
-          <ul className="mt-4 space-y-2">
-            {records.length === 0 ? <li className="text-sm text-[color:var(--ov-muted)]">Nenhuma proposta ainda.</li> : null}
-            {records.map((item) => {
+          <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-1">
+            {FILTERS.map((f) => {
+              const n = f.stages.length ? records.filter((r) => f.stages.includes(r.stage)).length : records.length;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilter(f.id)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold ${filter === f.id ? 'bg-[color:var(--ov-gold)] text-[#16120c]' : 'bg-white/5 text-[color:var(--ov-muted)]'}`}
+                >
+                  {f.label} {n ? `· ${n}` : ''}
+                </button>
+              );
+            })}
+          </div>
+          <ul className="mt-3 space-y-2">
+            {visible.length === 0 ? <li className="text-sm text-[color:var(--ov-muted)]">{records.length ? 'Nenhuma proposta neste filtro.' : 'Nenhuma proposta ainda.'}</li> : null}
+            {visible.map((item) => {
               const client = data.clients.find((c) => c.id === item.clientId);
+              const unread = isUnread('membros', data.session?.email ?? '', item);
               return (
                 <li key={item.id}>
                   <button
                     type="button"
-                    onClick={() => {
-                      setPreviewId(item.id);
-                                      setTimeout(() => document.getElementById('reserva')?.scrollIntoView({ behavior: 'smooth' }), 60);
-                    }}
-                    className={`w-full rounded-2xl border p-4 text-left ${previewId === item.id ? 'border-[color:var(--ov-gold)]' : 'border-[color:var(--ov-line)]'}`}
+                    onClick={() => openPreview(item.id)}
+                    className={`relative w-full rounded-2xl border p-4 text-left ${previewId === item.id ? 'border-[color:var(--ov-gold)]' : 'border-[color:var(--ov-line)]'}`}
                   >
                     <p className="flex items-center justify-between gap-2 font-semibold">
-                      <span>
+                      <span className="min-w-0 truncate">
                         {item.number} · {getDevelopment(item.development).short} {item.unitId}
                       </span>
-                      <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide text-[#14110c]" style={{ background: STAGE_TONE[item.stage] }}>
-                        {STAGE_LABEL[item.stage]}
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {unread ? <i className="h-2 w-2 rounded-full bg-[color:var(--ov-danger)]" aria-label="Novidade" /> : null}
+                        <span className="rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide text-[#14110c]" style={{ background: STAGE_TONE[item.stage] }}>
+                          {REP_STAGE_LABEL[item.stage]}
+                        </span>
                       </span>
                     </p>
-                    <p className="text-sm text-[color:var(--ov-muted)]">
+                    <p className="truncate text-sm text-[color:var(--ov-muted)]">
                       {client?.name ?? 'Cliente'} · {flowTitle(item.flow)} · {formatBRL(item.total)}
                     </p>
                     <p className="mt-1 text-xs text-[color:var(--ov-gold-2)]">
-                      {PIX_LABEL[item.reservation.pix]} · {COMMISSION_STATUS[item.commissionStatus]} · {formatBRL(contractCommission(item), 2)}
+                      {unread && item.adminAction ? item.adminAction : item.stage === 'perdida' ? item.lostReason || 'Encerrada' : PIX_LABEL[item.reservation.pix]}
                     </p>
-                    <p className="mt-1 text-[11px] text-[color:var(--ov-muted)]">{item.syncedAt ? '☁ No CRM da construtora' : '⚠ Ainda não chegou ao CRM — toque e reenvie'}</p>
+                    {!item.syncedAt ? <p className="mt-1 text-[11px] text-[color:var(--ov-muted)]">⚠ Ainda não chegou à construtora: toque e reenvie</p> : null}
                   </button>
                 </li>
               );
@@ -446,7 +394,7 @@ export function MembersProposals() {
             <YesWordmark dark sub={preview.doc.info.development.name} />
             <div className="text-right text-xs font-semibold uppercase tracking-widest">
               <p>{preview.record.number}</p>
-              <p className="mt-1 opacity-60">{STAGE_LABEL[preview.record.stage]}</p>
+              <p className="mt-1 opacity-60">{REP_STAGE_LABEL[preview.record.stage]}</p>
             </div>
           </div>
           <h2 className="ov-serif mt-8 text-2xl sm:text-3xl">{preview.doc.title}</h2>
@@ -460,6 +408,37 @@ export function MembersProposals() {
             ))}
             <Info label="Valor da proposta" value={formatBRL(preview.doc.flow.total, 2)} />
           </div>
+
+          {preview.record.counter && preview.record.stage === 'contraproposta' ? (
+            <CounterBox
+              record={preview.record}
+              busy={deciding}
+              onDecide={async (decision) => {
+                const msg =
+                  decision === 'aceita'
+                    ? 'Confirmar que o cliente ACEITOU a contraproposta? A proposta segue para o contrato e a entrada.'
+                    : 'Confirmar que o cliente RECUSOU a contraproposta? A proposta encerra e o sinal é devolvido integralmente.';
+                if (!window.confirm(msg)) return;
+                setDeciding(true);
+                const error = await decideCounter(preview.record.id, decision);
+                setDeciding(false);
+                if (error) window.alert(error);
+              }}
+            />
+          ) : null}
+          {preview.record.flow.dacao?.length ? (
+            <div className="mt-4 rounded-2xl border border-black/10 bg-white/60 p-4 text-sm">
+              <p className="text-[10px] font-semibold uppercase tracking-widest opacity-55">Dação em pagamento</p>
+              <ul className="mt-1 space-y-1">
+                {preview.record.flow.dacao.map((d) => (
+                  <li key={d.id} className="flex justify-between gap-3">
+                    <span>{dacaoTitle(d)}</span>
+                    <b className="tabular-nums">{formatBRL(d.accepted ?? d.value, 2)}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <section className="mt-8 text-sm leading-relaxed">
             <h3 className="font-semibold">Das partes</h3>
@@ -509,9 +488,9 @@ export function MembersProposals() {
             ) : (
               <>
                 <PixCard
-                  pixKey={data.company.pixKey}
-                  name={data.company.pixName || BRAND.reservationPayee}
-                  city={data.company.pixCity || 'Porto Belo'}
+                  pixKey={data.company.pixKey || DEFAULT_COMPANY.pixKey}
+                  name={data.company.pixName || DEFAULT_COMPANY.pixName || BRAND.reservationPayee}
+                  city={data.company.pixCity || DEFAULT_COMPANY.pixCity}
                   amount={preview.doc.amount}
                   txid={preview.record.number.replace(/\W/g, '')}
                   message={`Reserva ${preview.doc.info.development.short} ${preview.record.unitId}`}
@@ -526,7 +505,12 @@ export function MembersProposals() {
                   ) : (
                     <span className="rounded-full bg-black/5 px-3 py-2 text-xs font-semibold">{PIX_LABEL[preview.record.reservation.pix]}</span>
                   )}
-                  <span className="text-xs opacity-60">A construtora confere o Pix e dá andamento ao contrato.</span>
+                  <span className="text-xs opacity-60">
+                    A construtora confere o Pix e dá andamento ao contrato.
+                    {preview.record.reservation.pix === 'pendente' && ['nova', 'analise', 'contraproposta'].includes(preview.record.stage)
+                      ? ` Sem o Pix, a reserva cai em ${expiresAt(preview.record).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} (48 h).`
+                      : ''}
+                  </span>
                 </div>
               </>
             )}
@@ -546,43 +530,56 @@ export function MembersProposals() {
   );
 }
 
-function NumField({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max = 100,
-  step = 1,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-}) {
-  return (
-    <label className="block">
-      <span className={labelClass}>{label}</span>
-      <input
-        className={fieldClass}
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        step={step}
-        value={Number.isFinite(value) ? value : 0}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </label>
-  );
-}
-
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-[10px] font-semibold uppercase tracking-widest opacity-55">{label}</p>
       <p className="mt-0.5 font-semibold">{value}</p>
     </div>
+  );
+}
+
+function CounterBox({ record, busy, onDecide }: { record: ContractRecord; busy: boolean; onDecide: (decision: 'aceita' | 'recusada') => void }) {
+  const counter = record.counter!;
+  const flow = computeFlow(counter.unitPrice, counter.flow);
+  return (
+    <section className="mt-6 rounded-2xl border-2 border-[#f0a35e] bg-white p-4 text-sm sm:p-5">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-[#b4641c]">Contraproposta da construtora</p>
+      <p className="ov-serif mt-1 text-2xl">{formatBRL(flow.total, 2)}</p>
+      <p className="text-xs opacity-60">
+        Proposta enviada {formatBRL(record.total, 2)}
+        {flow.dacao > 0 ? ` · dinheiro ${formatBRL(flow.money, 2)} + bens ${formatBRL(flow.dacao, 2)}` : ''}
+      </p>
+      <table className="mt-3 w-full">
+        <tbody>
+          {flow.lines.map((line) => (
+            <tr key={line.key} className="border-b border-black/5 last:border-0">
+              <td className="py-1.5">{line.label}</td>
+              <td className="py-1.5 text-right tabular-nums">{lineAmount(line)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {counter.flow.dacao.length ? (
+        <ul className="mt-2 space-y-0.5 text-xs opacity-75">
+          {counter.flow.dacao.map((d) => (
+            <li key={d.id}>
+              {dacaoTitle(d)}: aceito por {formatBRL(d.accepted ?? d.value, 2)}
+              {d.accepted != null && d.accepted !== d.value ? ` (avaliação ${formatBRL(d.value, 2)})` : ''}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {counter.note ? <p className="mt-3 rounded-xl bg-black/5 p-3 text-xs">{counter.note}</p> : null}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" disabled={busy} className="ov-btn ov-btn-gold" onClick={() => onDecide('aceita')}>
+          Cliente aceitou
+        </button>
+        <button type="button" disabled={busy} className="ov-btn border border-black/15 text-[#14110c]" onClick={() => onDecide('recusada')}>
+          Cliente recusou
+        </button>
+      </div>
+      <p className="mt-2 text-[11px] opacity-60">Aceita: segue direto para o contrato e a entrada (sem assinar a reserva de novo). Recusada: o sinal é devolvido integralmente.</p>
+    </section>
   );
 }

@@ -15,6 +15,10 @@ import {
   type Unit,
 } from '../data/units';
 import { UnitDrawer } from './UnitDrawer';
+import { LazerViewer } from './LazerViewer';
+
+// 5º pavimento: lazer (piscina, bangalôs, deck). Tocar abre a galeria do lazer.
+const LAZER_POLY = '380,876 960,876 960,966 380,966';
 
 // Faixas de cada pavimento sobre a fachada (coordenadas da imagem 1340×1787). Ilustrativo.
 const FACADE_W = 1340;
@@ -53,6 +57,8 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
   const isFree = (u: Unit) => u.status === 'disponivel' && !reserved[u.id];
   const isRes = (u: Unit) => Boolean(reserved[u.id]) || u.status === 'reservado';
   const units = useMemo(() => (floor ? unitsOnFloor(floor) : []), [floor]);
+  const [lazer, setLazer] = useState(false);
+  const [lazerLit, setLazerLit] = useState(false);
   const freeCount = (f: number) => unitsOnFloor(f).filter(isFree).length;
 
   return (
@@ -85,7 +91,29 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
               </g>
             );
           })}
+          <polygon
+            points={LAZER_POLY}
+            className={`ab-band ab-band-lazer ${lazerLit ? 'is-lit' : ''}`}
+            tabIndex={0}
+            role="button"
+            aria-label="5º pavimento: lazer. Toque para ver as imagens"
+            onMouseEnter={() => setLazerLit(true)}
+            onMouseLeave={() => setLazerLit(false)}
+            onClick={() => setLazer(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setLazer(true);
+              }
+            }}
+          />
         </svg>
+        {lazerLit && !lit ? (
+          <div className="ab-tower-tip" style={{ top: `${(921 / FACADE_H) * 100}%` }}>
+            <strong>5º</strong>
+            <span>Lazer · ver imagens</span>
+          </div>
+        ) : null}
         <AnimatePresence>
           {lit ? (
             <motion.div
@@ -103,7 +131,9 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
           ) : null}
         </AnimatePresence>
         <p className="ab-tower-hint">
-          <Layers size={14} /> Passe o dedo ou o mouse pela torre e toque no andar
+          <Layers size={14} />
+          <span className="sm:hidden">Toque no andar</span>
+          <span className="hidden sm:inline">Arraste o mouse pela torre e clique no andar</span>
         </p>
       </div>
 
@@ -135,6 +165,13 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
                     </li>
                   );
                 })}
+                <li>
+                  <button type="button" onClick={() => setLazer(true)} onMouseEnter={() => setLazerLit(true)} onMouseLeave={() => setLazerLit(false)}>
+                    <span className="ab-floor-num">5º</span>
+                    <span className="ab-floor-meta">Lazer de resort</span>
+                    <span className="ab-floor-count">Ver imagens</span>
+                  </button>
+                </li>
               </ul>
             </motion.div>
           ) : (
@@ -207,6 +244,7 @@ export function FloorPicker({ reserved = {}, proposeHref, compact = false }: Pro
         </AnimatePresence>
       </div>
 
+      {lazer ? <LazerViewer start={0} onClose={() => setLazer(false)} /> : null}
       <UnitDrawer unit={unit} reserved={Boolean(unit && reserved[unit.id])} onClose={() => setUnit(null)} proposeHref={proposeHref} />
     </div>
   );

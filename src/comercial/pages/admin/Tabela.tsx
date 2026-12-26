@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
 import { crmApi, getAdminKey, setAdminKey, type DriveSync } from '../../crmApi';
-import { applyLiveTable, FLOORS, formatBRL, KIND_SHORT, UNITS, type UnitStatus } from '../../../data/units';
-import { MoneyField, parseMoney } from '../../MoneyField';
+import { applyLiveTable, FLOORS, formatBRL, KIND_SHORT, promoActive, promoDaysLeft, salePrice, UNITS, type Unit, type UnitStatus } from '../../../data/units';
+import { BuildingMirror } from '../../BuildingMirror';
+import { MoneyField, MoneyInput } from '../../MoneyField';
 import { parseTableText, readTableFile, type ImportRow } from '../../tableImport';
 
 type Row = { status: UnitStatus; price: number | null };
@@ -27,7 +28,7 @@ export function AdminTabela() {
   const [editPrice, setEditPrice] = useState(0);
   const [pct, setPct] = useState('');
   const [kind, setKind] = useState('');
-  const [cub, setCub] = useState('');
+  const [cub, setCub] = useState(0);
   const [autoPct, setAutoPct] = useState('');
   const [csv, setCsv] = useState('');
   const [fileName, setFileName] = useState('');
@@ -288,9 +289,9 @@ export function AdminTabela() {
             </p>
             <label className="block">
               <span className={labelClass}>CUB/SC atual (R$/m²){meta.cub ? ` · anterior ${meta.cub.toLocaleString('pt-BR')}` : ''}</span>
-              <input className={fieldClass} inputMode="decimal" value={cub} onChange={(e) => setCub(e.target.value)} placeholder="Ex.: 3.012,45" />
+              <MoneyInput value={cub} onChange={setCub} placeholder="R$ 3.012,45" label="CUB/SC atual" />
             </label>
-            <button type="button" className={secondaryBtn} disabled={!cub} onClick={() => post({ action: 'cub', cub: parseMoney(cub) }, 'CUB atualizado.').then((ok) => ok && setCub(''))}>
+            <button type="button" className={secondaryBtn} disabled={!cub} onClick={() => post({ action: 'cub', cub }, 'CUB atualizado.').then((ok) => ok && setCub(0))}>
               {meta.cub ? 'Aplicar correção pelo CUB' : 'Definir CUB de referência'}
             </button>
           </section>
@@ -422,6 +423,8 @@ export function AdminTabela() {
         </div>
       </div>
 
+      <PromoPanel post={post} />
+
       <section className="ov-card mt-6 p-5">
         <p className="ov-serif text-xl">Histórico</p>
         <ol className="mt-3 max-h-80 space-y-2 overflow-y-auto text-sm">
@@ -437,5 +440,82 @@ export function AdminTabela() {
         </ol>
       </section>
     </div>
+  );
+}
+
+/** Promoções: marque as unidades no espelho, informe quanto sai do preço e até quando. Expira sozinha. */
+function PromoPanel({ post }: { post: (body: Record<string, unknown>, done: string) => Promise<boolean> }) {
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [amount, setAmount] = useState(0);
+  const [until, setUntil] = useState(() => new Date(Date.now() + 15 * 86_400_000).toISOString().slice(0, 10));
+  const today = new Date().toISOString().slice(0, 10);
+  const active = UNITS.filter((u) => u.status !== 'vendido' && promoActive(u.promo));
+  const toggle = (u: Unit) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (u.status === 'vendido') return next;
+      if (next.has(u.id)) next.delete(u.id);
+      else next.add(u.id);
+      return next;
+    });
+  const ids = [...picked];
+  return (
+    <section className="ov-card mt-6 space-y-4 p-5">
+      <div>
+        <p className="ov-serif text-xl">Promoções</p>
+        <p className="text-sm text-[color:var(--ov-muted)]">Toque nas unidades para marcar. Só corretores e gestão veem o preço promocional; ao fim da data, volta sozinho ao preço de tabela.</p>
+      </div>
+      <BuildingMirror picked={picked} onPick={toggle} />
+      <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+        <MoneyField label="Desconto em reais (sai do preço)" value={amount} onChange={setAmount} />
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)]">Válida até</span>
+          <input type="date" className={fieldClass} min={today} value={until} onChange={(e) => setUntil(e.target.value)} />
+        </label>
+        <button
+          type="button"
+          className={primaryBtn}
+          disabled={!ids.length || !(amount > 0) || !until}
+          onClick={async () => {
+            if (await post({ action: 'promo', ids, amount, until }, 'Promoção aplicada')) setPicked(new Set());
+          }}
+        >
+          Aplicar em {ids.length || 0} unidade(s)
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-[color:var(--ov-muted)]">{ids.length ? `Marcadas: ${ids.join(', ')}` : 'Nenhuma unidade marcada.'}</span>
+        {ids.length ? (
+          <>
+            <button type="button" className="font-semibold text-[color:var(--ov-gold-2)]" onClick={() => setPicked(new Set())}>
+              Desmarcar
+            </button>
+            <button
+              type="button"
+              className="font-semibold text-[color:var(--ov-danger)]"
+              onClick={async () => {
+                if (await post({ action: 'promo-clear', ids }, 'Promoção encerrada')) setPicked(new Set());
+              }}
+            >
+              Encerrar promoção das marcadas
+            </button>
+          </>
+        ) : null}
+      </div>
+      {active.length ? (
+        <ul className="divide-y divide-[color:var(--ov-line)] rounded-2xl border border-[color:var(--ov-line)] text-sm">
+          {active.map((u) => (
+            <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+              <span>
+                <b>{u.id}</b> · {KIND_SHORT[u.kind]} · <s className="text-[color:var(--ov-muted)]">{formatBRL(u.price ?? 0)}</s> → <b className="text-[color:var(--ov-gold-2)]">{formatBRL(salePrice(u) ?? 0)}</b>
+              </span>
+              <span className="text-xs text-[color:var(--ov-muted)]">
+                −{formatBRL(u.promo!.amount)} · até {u.promo!.until.split('-').reverse().join('/')} ({promoDaysLeft(u.promo!)} dia(s))
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }

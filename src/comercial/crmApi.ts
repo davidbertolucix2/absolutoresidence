@@ -4,7 +4,7 @@ import { getAuthToken } from './googleAuth';
 import type { Activity, Client, ContractRecord, CrmStage, PixStatus, RepProfile } from './types';
 
 export type CrmEntry = { record: ContractRecord; client: Client | null; rep: Pick<RepProfile, 'id' | 'fullName' | 'email' | 'phone' | 'creci'> | null };
-export type RemoteStatus = { deleted?: boolean; stage: CrmStage; status: ContractRecord['status']; pix: PixStatus; lostReason: string; commissionStatus: ContractRecord['commissionStatus'] };
+export type RemoteStatus = { deleted?: boolean; stage: CrmStage; status: ContractRecord['status']; pix: PixStatus; lostReason: string; commissionStatus: ContractRecord['commissionStatus']; adminUpdatedAt?: string | null; adminAction?: string };
 
 
 const ENDPOINT = '/api/crm';
@@ -67,10 +67,17 @@ export const crmApi = {
   signSend: (body: unknown) => call<{ entry: CrmEntry }>('POST', '', body, true, '/api/sign'),
   signStatus: (id: string) => call<{ status: string; entry: CrmEntry }>('GET', '', undefined, true, `/api/sign?action=status&id=${encodeURIComponent(id)}`),
   signDownloadUrl: (id: string) => `/api/sign?action=download&id=${encodeURIComponent(id)}&key=${encodeURIComponent(getAdminKey())}`,
-  table: (dev: string, fresh = false) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>('GET', '', undefined, false, `/api/tables?dev=${dev}${fresh ? `&fresh=${Date.now()}` : ''}`),
+  table: (dev: string, fresh = false) => call<{ units: Record<string, { status: string; price: number | null; promo?: { amount: number; until: string } | null }>; updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>('GET', '', undefined, false, `/api/tables?dev=${dev}${fresh ? `&fresh=${Date.now()}` : ''}`),
   tableLog: (dev: string) => call<{ log: { at: string; by: string; text: string }[]; config: { autoEnabled: boolean; autoPct: number; cub: number | null; cubDate: string | null; lastRun: string | null }; drive?: DriveSync }>('GET', '', undefined, true, `/api/tables?dev=${dev}&log=1`),
   tablePost: (body: unknown) => call<{ units: Record<string, { status: string; price: number | null }>; updatedAt: string; log?: { text: string } }>('POST', '', body, true, '/api/tables'),
   reserved: () => call<{ units: Record<string, string> }>('GET', '?reserved=1'),
+  mine: () => call<{ entries: CrmEntry[] }>('GET', '?mine=1'),
+  decide: (id: string, decision: 'aceita' | 'recusada') => call<{ entry: CrmEntry }>('POST', '', { action: 'decide', id, decision }),
+  vapid: () => call<{ key: string }>('GET', '?vapid=1'),
+  pushSubscribe: (subscription: unknown, area: 'membros' | 'admin') => call<{ ok: true }>('POST', '', { action: 'push', subscription, area }, area === 'admin'),
+  allClients: () => call<{ clients: (Client & { ownerEmail: string; ownerName: string })[] }>('GET', '', undefined, true, '/api/clients?all=1'),
+  promo: (dev: string, ids: string[], amount: number, until: string) => call<{ units: Record<string, unknown> }>('POST', '', { dev, action: 'promo', ids, amount, until }, true, '/api/tables'),
+  promoClear: (dev: string, ids: string[]) => call<{ units: Record<string, unknown> }>('POST', '', { dev, action: 'promo-clear', ids }, true, '/api/tables'),
   list: () => call<{ entries: CrmEntry[] }>('GET', '', undefined, true),
   patch: (id: string, patch: Partial<ContractRecord>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch, note }, true),
   patchClient: (id: string, client: Partial<Client>, note?: Activity) => call<{ entry: CrmEntry }>('PATCH', '', { id, patch: {}, note, client }, true),

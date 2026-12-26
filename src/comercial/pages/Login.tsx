@@ -28,6 +28,21 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
   const [creci, setCreci] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [remember, setRemember] = useState(() => {
+    try {
+      return localStorage.getItem('yes-admin-remember') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const [adminEmail, setAdminEmail] = useState(() => {
+    try {
+      return localStorage.getItem('yes-admin-email') || '';
+    } catch {
+      return '';
+    }
+  });
 
   useEffect(() => {
     document.title = isAdminArea ? 'Gestão — YES Construtora' : 'Área do corretor — YES Construtora';
@@ -70,6 +85,24 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
       setError(err);
       return;
     }
+    if (isAdminArea) {
+      try {
+        localStorage.setItem('yes-admin-remember', remember ? '1' : '0');
+        if (remember && adminEmail.trim()) localStorage.setItem('yes-admin-email', adminEmail.trim());
+        else localStorage.removeItem('yes-admin-email');
+      } catch {
+        /* sem storage */
+      }
+      // Chrome/Edge: oferece salvar o login no gerenciador de senhas (Safari detecta o formulário enviado)
+      const Cred = (window as unknown as { PasswordCredential?: new (data: { id: string; password: string; name?: string }) => Credential }).PasswordCredential;
+      if (remember && Cred && adminEmail.trim()) {
+        try {
+          await navigator.credentials.store(new Cred({ id: adminEmail.trim(), password: pass, name: 'Gestão YES' }));
+        } catch {
+          /* o navegador recusou: segue normalmente */
+        }
+      }
+    }
     navigate(from, { replace: true });
   };
 
@@ -88,7 +121,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
               ? 'Acesso exclusivo da equipe YES convidada pela gestão.'
               : mode === 'entrar'
                 ? 'Carteira de clientes, propostas e reservas dos empreendimentos YES.'
-                : 'Cadastro aberto a corretores e imobiliárias. Comissão de 8% sobre o valor de venda.'}
+                : 'Cadastro aberto a corretores e imobiliárias.'}
           </p>
           {unit ? (
             <p className="mt-4 rounded-xl border border-[color:var(--ov-line)] px-4 py-3 text-sm">
@@ -111,7 +144,7 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
           ) : null}
 
           {showLocal ? (
-            <details className="mt-5" open={!google}>
+            <details className="mt-5" open={!google || (isAdminArea && Boolean(adminEmail))}>
               {google ? (
                 <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-[color:var(--ov-muted)]">
                   {isAdminArea ? 'Entrar com a senha da gestão' : 'Entrar com usuário e senha'}
@@ -153,6 +186,12 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
                   </div>
                 </>
               ) : null}
+              {isAdminArea ? (
+                <label className="mt-4 block">
+                  <span className={labelClass}>E-mail</span>
+                  <input className={fieldClass} name="username" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} autoComplete="username" type="email" placeholder="seu@email.com" />
+                </label>
+              ) : null}
               {!isAdminArea ? (
                 <label className="mt-4 block">
                   <span className={labelClass}>{mode === 'entrar' ? 'E-mail' : 'E-mail'}</span>
@@ -163,7 +202,8 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
                 <span className={labelClass}>{isAdminArea ? 'Senha da gestão' : 'Senha'}</span>
                 <input
                   className={fieldClass}
-                  type="password"
+                  name="password"
+                  type={showPass ? 'text' : 'password'}
                   value={pass}
                   onChange={(e) => setPass(e.target.value)}
                   autoComplete={mode === 'entrar' ? 'current-password' : 'new-password'}
@@ -171,6 +211,18 @@ export function LoginPage({ area = 'membros' }: { area?: AppArea } = {}) {
                   required
                 />
               </label>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[color:var(--ov-muted)]">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" className="h-4 w-4 accent-[#c9a96e]" checked={showPass} onChange={(e) => setShowPass(e.target.checked)} />
+                  Mostrar senha
+                </label>
+                {isAdminArea ? (
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" className="h-4 w-4 accent-[#c9a96e]" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                    Lembrar meus dados neste aparelho
+                  </label>
+                ) : null}
+              </div>
               {error && !google ? <p className="mt-3 text-sm text-[color:var(--ov-danger)]">{error}</p> : null}
               <button type="submit" className={`${primaryBtn} mt-6 w-full`} disabled={busy}>
                 {busy ? 'Aguarde…' : isAdminArea ? 'Entrar no painel' : mode === 'entrar' ? 'Entrar' : 'Criar conta e continuar'}

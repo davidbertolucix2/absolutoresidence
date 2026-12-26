@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BuildingMirror } from '../../BuildingMirror';
 import { Link } from 'react-router-dom';
 import { applyLiveTable, formatBRL, KIND_SHORT, tableMeta, UNITS, type UnitKind, type UnitStatus } from '../../../data/units';
-import { contractCommission } from '../../commission';
 import { useStore } from '../../store';
 import { YesWordmark } from '../../chrome';
 import { ADMIN_REP_ID } from '../../auth';
@@ -67,7 +66,7 @@ export function AdminOverview() {
   const ticket = won.length ? vgvWon / won.length : 0;
   const pixToCheck = contracts.filter((c) => c.reservation.pix === 'informado');
   const pixOk = contracts.filter((c) => c.reservation.pix === 'confirmado');
-  const commissionDue = contracts.filter((c) => c.commissionStatus === 'a_receber').reduce((a, c) => a + contractCommission(c), 0);
+  const counters = contracts.filter((c) => c.stage === 'contraproposta');
   const awaitingSign = contracts.filter((c) => c.signature?.status === 'enviado');
   const stale = active.filter((c) => daysBetween(c.activity[c.activity.length - 1]?.at ?? c.createdAt) >= STALE_DAYS);
   const noPix = active.filter((c) => c.reservation.signedAt && c.reservation.pix === 'pendente' && daysBetween(c.reservation.signedAt) >= 2);
@@ -159,7 +158,7 @@ export function AdminOverview() {
         <Kpi label="Unidades vendidas" value={`${inv.by.vendido.n} de ${totalUnits}`} hint={`${soldPct}% do empreendimento`} bar={soldPct} />
         <Kpi label="Em negociação" value={String(active.length)} hint={mi(active.reduce((a, c) => a + c.total, 0))} />
         <Kpi label="Conversão" value={conversion == null ? '—' : `${conversion}%`} hint="vendidas ÷ (vendidas + perdidas)" />
-        <Kpi label="Comissões a pagar" value={formatBRL(commissionDue)} hint="8% sobre entradas confirmadas" />
+        <Kpi label="Contrapropostas" value={String(counters.length)} hint="aguardando resposta do cliente" />
       </div>
 
       {/* pendências */}

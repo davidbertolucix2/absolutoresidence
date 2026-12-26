@@ -4,7 +4,7 @@ import type { SignatureMeta } from './SignatureField';
 import { ADMIN_REP_ID, AUTH_EMAIL, AUTH_NAME, DEMO_MODE, DEMO_SESSION, clearSession, hashPassword, isAdminUser, loadSession, saveSession } from './auth';
 import { blankRep, DEFAULT_COMPANY, makeAdminRep } from './seed';
 import { computeFlow, migrateFlow, normalizeFlow, type FlowInput, type LegacyFlowInput } from '../data/payment';
-import { getUnit, tableReserved } from '../data/units';
+import { getUnit, promoActive, salePrice, tableReserved } from '../data/units';
 import { getDevelopment, type DevelopmentId } from '../data/developments';
 import { clearAdminKey, crmApi, publicRep, setAdminKey, type CrmEntry, type RemoteStatus } from './crmApi';
 import type {
@@ -156,6 +156,8 @@ type StoreApi = {
   syncContract: (id: string, override?: ContractRecord) => Promise<boolean>;
   mergeRemote: (entries: CrmEntry[]) => void;
   applyRemoteStatuses: (map: Record<string, RemoteStatus>) => void;
+  /** corretor registra a resposta do cliente à contraproposta (o servidor aplica os valores) */
+  decideCounter: (id: string, decision: 'aceita' | 'recusada') => Promise<string | null>;
   updateCrm: (id: string, patch: Partial<ContractRecord>, note?: string) => Promise<boolean>;
   removeCrm: (id: string) => Promise<boolean>;
   /** Dados de teste: apaga propostas/contratos/comissões no servidor e neste aparelho. */
@@ -400,7 +402,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const client = data.clients.find((item) => item.id === clientId);
         const dev = getDevelopment(development);
         const unit = dev.hasTable ? getUnit(unitId) : undefined;
-        const price = dev.hasTable ? unit?.price ?? null : manualUnit?.price ?? null;
+        // preço do dia: tabela já com a promoção ativa (fica congelado na proposta)
+        const price = dev.hasTable ? salePrice(unit) : manualUnit?.price ?? null;
         if (!client || price == null || price <= 0) return null;
         const normalized = normalizeFlow(flow);
         const result = computeFlow(price, normalized);
@@ -430,6 +433,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           activity: [{ at: createdAt, by: currentRep.fullName, text: `Proposta enviada · ${dev.name} · unidade ${dev.hasTable ? unitId : manualUnit?.label}` }],
           lostReason: '',
           syncedAt: null,
+          promo: unit && promoActive(unit.promo) ? { amount: unit.promo.amount, until: unit.promo.until } : null,
         };
         commit((prev) => ({
           ...prev,
@@ -513,6 +517,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           return { ...prev, contracts, clients, reps };
         }),
+      decideCounter: async (id, decision) => {
+        const res = await crmApi.decide(id, decision);
+        if (!res.ok) return res.error;
+        const record = migrateContract(res.data.entry.record);
+        commit((prev) => ({ ...prev, contracts: prev.contracts.map((item) => (item.id === id ? record : item)) }));
+        return null;
+      },
       applyRemoteStatuses: (map) =>
         commit((prev) => ({
           ...prev,
@@ -527,6 +538,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               lostReason: remote.lostReason ?? item.lostReason,
               commissionStatus: remote.commissionStatus ?? item.commissionStatus,
               reservation: { ...item.reservation, pix: remote.pix ?? item.reservation.pix },
+              adminUpdatedAt: remote.adminUpdatedAt ?? item.adminUpdatedAt,
+              adminAction: remote.adminAction ?? item.adminAction,
             };
           }),
         })),

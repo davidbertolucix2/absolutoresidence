@@ -1,19 +1,75 @@
 import { MAX_INSTALLMENTS, MOTO_BOX_PRICE, formatBRL } from './units';
 
-// Tabela 11/2026: "Entrada + saldo em até 72x direto com a construtora", valores corrigidos pelo CUB/SC.
-// O corretor digita tudo em REAIS (entrada, reforços, chaves e desconto). As parcelas mensais
+// Entrada + saldo em até 100x direto com a construtora, valores corrigidos pelo CUB/SC.
+// O corretor digita tudo em REAIS: a OFERTA em dinheiro (o valor que o cliente propõe pela unidade),
+// a dação em pagamento (imóvel, terreno ou veículo), entrada, reforços e chaves. As parcelas mensais
 // recebem o saldo que sobra, e os centavos da divisão vão para a última parcela de cada grupo:
 // a soma do fluxo é sempre exatamente igual ao valor da proposta.
 
 export type FlowKind = 'avista' | 'mensal' | 'reforcos' | 'personalizado';
 
+export type DacaoType = 'imovel' | 'terreno' | 'veiculo';
+export const DACAO_LABEL: Record<DacaoType, string> = { imovel: 'Imóvel', terreno: 'Terreno', veiculo: 'Veículo' };
+
+/** Bem dado como parte do pagamento. "value" é a avaliação do cliente/corretor; "accepted" é o valor que a construtora aceita. */
+export type DacaoItem = {
+  id: string;
+  type: DacaoType;
+  location: string; // imóvel e terreno
+  description: string; // imóvel
+  plate: string; // veículo
+  model: string; // veículo
+  year: string; // veículo
+  value: number; // avaliação informada (FIPE, no caso de veículo)
+  accepted: number | null; // valor aceito pela construtora (gestão), null = ainda não avaliado
+};
+
+export const blankDacao = (type: DacaoType = 'veiculo'): DacaoItem => ({
+  id: Math.random().toString(36).slice(2, 10),
+  type,
+  location: '',
+  description: '',
+  plate: '',
+  model: '',
+  year: '',
+  value: 0,
+  accepted: null,
+});
+
+export const dacaoValue = (item: DacaoItem) => (item.accepted != null ? item.accepted : item.value);
+
+export function dacaoTitle(item: DacaoItem): string {
+  if (item.type === 'veiculo') return [item.model || 'Veículo', item.year, item.plate && `placa ${item.plate.toUpperCase()}`].filter(Boolean).join(' · ');
+  if (item.type === 'imovel') return [item.description || 'Imóvel', item.location].filter(Boolean).join(' · ');
+  return ['Terreno', item.location].filter(Boolean).join(' · ');
+}
+
+/** Periodicidade dos reforços, em meses. */
+export const BALLOON_EVERY: { months: number; label: string }[] = [
+  { months: 12, label: 'Anual' },
+  { months: 6, label: 'Semestral' },
+  { months: 4, label: 'Quadrimestral' },
+  { months: 3, label: 'Trimestral' },
+  { months: 2, label: 'Bimestral' },
+];
+const BALLOON_PLURAL: Record<number, string> = { 12: 'anuais', 6: 'semestrais', 4: 'quadrimestrais', 3: 'trimestrais', 2: 'bimestrais' };
+export const everyLabel = (months: number) => (BALLOON_EVERY.find((b) => b.months === months)?.label ?? `a cada ${months} meses`).toLowerCase();
+
+/** Parcela das chaves: no máximo 12% do valor da proposta. */
+export const KEYS_MAX_SHARE = 0.12;
+
 export type FlowInput = {
   kind: FlowKind;
-  discount: number; // desconto negociado, em R$
+  /** oferta em dinheiro pela unidade (R$). 0 = valor de tabela (+ box). */
+  offer: number;
+  /** bens dados como parte do pagamento */
+  dacao: DacaoItem[];
+  discount: number; // diferença tabela − proposta (derivada; mantida para propostas antigas)
   entry: number; // entrada total, em R$
   entrySplits: number; // entrada dividida em N vezes (1 = ato)
   months: number; // parcelas mensais do saldo (≤ 72)
-  balloons: number; // quantidade de reforços anuais (balões)
+  balloons: number; // quantidade de reforços
+  balloonEvery: number; // reforço a cada N meses (12 = anual)
   balloonsTotal: number; // soma de todos os reforços, em R$
   keys: number; // parcela das chaves, em R$
   motoBox: boolean;
@@ -36,19 +92,19 @@ export const FLOW_PRESETS: Record<FlowKind, { label: string; hint: string; shape
     shape: { entryPct: 100, entrySplits: 1, months: 0, balloons: 0, balloonsPct: 0, keysPct: 0 },
   },
   mensal: {
-    label: 'Entrada + 72x',
-    hint: 'Entrada e saldo em até 72 parcelas mensais direto com a construtora, corrigidas pelo CUB/SC.',
+    label: 'Entrada + mensais',
+    hint: `Entrada e saldo em até ${MAX_INSTALLMENTS} parcelas mensais direto com a construtora, corrigidas pelo CUB/SC.`,
     shape: { entryPct: 20, entrySplits: 1, months: 72, balloons: 0, balloonsPct: 0, keysPct: 0 },
   },
   reforcos: {
     label: 'Entrada + mensais + reforços',
-    hint: 'Parte do saldo em reforços anuais para baixar a parcela mensal.',
+    hint: 'Parte do saldo em reforços (anuais, semestrais…) para baixar a parcela mensal.',
     shape: { entryPct: 20, entrySplits: 1, months: 60, balloons: 5, balloonsPct: 20, keysPct: 0 },
   },
   personalizado: {
     label: 'Personalizado',
-    hint: 'Monte o fluxo com o cliente: entrada, parcelas, reforços e chaves em reais (até 72 meses).',
-    shape: { entryPct: 10, entrySplits: 3, months: 48, balloons: 4, balloonsPct: 20, keysPct: 10 },
+    hint: `Monte o fluxo com o cliente: entrada, parcelas, reforços e chaves em reais (até ${MAX_INSTALLMENTS} meses).`,
+    shape: { entryPct: 10, entrySplits: 2, months: 48, balloons: 4, balloonsPct: 20, keysPct: 10 },
   },
 };
 
@@ -60,22 +116,34 @@ const toCents = (value: number) => Math.round((Number.isFinite(value) ? value : 
 const fromCents = (cents: number) => cents / 100;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Number.isFinite(value) ? value : 0));
 
-export function presetFlow(kind: FlowKind, price = 0, motoBox = false, discount = 0): FlowInput {
+/** Valor em dinheiro da proposta: a oferta digitada, ou a tabela (+ box) menos o desconto antigo. */
+export function moneyOf(input: Pick<FlowInput, 'offer' | 'discount' | 'motoBox'>, unitPrice: number): number {
+  const gross = unitPrice + (input.motoBox ? MOTO_BOX_PRICE : 0);
+  if (input.offer > 0) return input.offer;
+  return Math.max(0, gross - (input.discount || 0));
+}
+
+export const dacaoTotal = (items: DacaoItem[] | undefined) => (items ?? []).reduce((acc, item) => acc + Math.max(0, dacaoValue(item) || 0), 0);
+
+export function presetFlow(kind: FlowKind, price = 0, motoBox = false, keep?: Partial<Pick<FlowInput, 'offer' | 'dacao' | 'discount'>>): FlowInput {
   const { shape } = FLOW_PRESETS[kind];
-  const total = Math.max(0, price + (motoBox ? MOTO_BOX_PRICE : 0) - discount);
+  const offer = keep?.offer ?? 0;
+  const dacao = keep?.dacao ?? [];
+  const discount = keep?.discount ?? 0;
+  // o fluxo divide só o dinheiro; a dação entra pelo valor do bem
+  const money = moneyOf({ offer, discount, motoBox }, price);
+  const base = { kind, offer, dacao, discount, motoBox, balloonEvery: 12 };
   if (kind === 'avista') {
-    return { kind, discount, entry: total, entrySplits: 1, months: 0, balloons: 0, balloonsTotal: 0, keys: 0, motoBox };
+    return { ...base, entry: money, entrySplits: 1, months: 0, balloons: 0, balloonsTotal: 0, keys: 0 };
   }
   return {
-    kind,
-    discount,
-    entry: roundTo((total * shape.entryPct) / 100, 1000),
+    ...base,
+    entry: roundTo((money * shape.entryPct) / 100, 1000),
     entrySplits: shape.entrySplits,
     months: shape.months,
     balloons: shape.balloons,
-    balloonsTotal: shape.balloons ? roundTo((total * shape.balloonsPct) / 100, 1000) : 0,
-    keys: roundTo((total * shape.keysPct) / 100, 1000),
-    motoBox,
+    balloonsTotal: shape.balloons ? roundTo((money * shape.balloonsPct) / 100, 1000) : 0,
+    keys: roundTo((money * shape.keysPct) / 100, 1000),
   };
 }
 
@@ -85,6 +153,9 @@ export function migrateFlow(raw: LegacyFlowInput, unitPrice: number): FlowInput 
   if (typeof raw.entry === 'number') {
     return {
       kind,
+      offer: raw.offer ?? 0,
+      dacao: Array.isArray(raw.dacao) ? raw.dacao.map((d) => ({ ...blankDacao(d.type), ...d })) : [],
+      balloonEvery: raw.balloonEvery ?? 12,
       discount: raw.discount ?? 0,
       entry: raw.entry,
       entrySplits: raw.entrySplits ?? 1,
@@ -101,6 +172,9 @@ export function migrateFlow(raw: LegacyFlowInput, unitPrice: number): FlowInput 
   const pct = (p?: number) => fromCents(toCents((total * (p ?? 0)) / 100));
   return {
     kind,
+    offer: 0,
+    dacao: [],
+    balloonEvery: 12,
     discount,
     entry: kind === 'avista' ? total : pct(raw.entryPct),
     entrySplits: raw.entrySplits ?? 1,
@@ -113,7 +187,7 @@ export function migrateFlow(raw: LegacyFlowInput, unitPrice: number): FlowInput 
 }
 
 export type FlowLine = {
-  key: 'entrada' | 'mensais' | 'reforcos' | 'chaves' | 'avista';
+  key: 'entrada' | 'mensais' | 'reforcos' | 'chaves' | 'avista' | 'dacao';
   label: string;
   count: number;
   each: number; // valor de cada parcela
@@ -125,23 +199,33 @@ export type FlowLine = {
 export type FlowResult = {
   tablePrice: number;
   motoBox: number;
-  gross: number;
-  discount: number;
-  total: number;
+  gross: number; // tabela + box
+  discount: number; // gross − total (quando a proposta fica abaixo da tabela)
+  money: number; // parte em dinheiro
+  dacao: number; // parte em bens
+  total: number; // valor da proposta = dinheiro + dação
   lines: FlowLine[];
   sumCheck: number;
   balanced: boolean;
+  /** impedem o envio */
   warnings: string[];
+  /** avisos que não impedem o envio */
+  notes: string[];
 };
 
-export function normalizeFlow(input: FlowInput, totalHint?: number): FlowInput {
+export function normalizeFlow(input: FlowInput, moneyHint?: number): FlowInput {
+  const offer = Math.max(0, input.offer || 0);
+  const dacao = (input.dacao ?? []).map((d) => ({ ...blankDacao(d.type), ...d, value: Math.max(0, d.value || 0) }));
+  const balloonEvery = BALLOON_EVERY.some((b) => b.months === input.balloonEvery) ? input.balloonEvery : 12;
   if (input.kind === 'avista') {
-    const discount = Math.max(0, input.discount || 0);
-    return { ...input, discount, entry: totalHint ?? input.entry, entrySplits: 1, months: 0, balloons: 0, balloonsTotal: 0, keys: 0 };
+    return { ...input, offer, dacao, balloonEvery, discount: Math.max(0, input.discount || 0), entry: moneyHint ?? input.entry, entrySplits: 1, months: 0, balloons: 0, balloonsTotal: 0, keys: 0 };
   }
-  const balloons = Math.round(clamp(input.balloons, 0, 6));
+  const balloons = Math.round(clamp(input.balloons, 0, Math.floor(MAX_INSTALLMENTS / balloonEvery)));
   return {
     ...input,
+    offer,
+    dacao,
+    balloonEvery,
     discount: Math.max(0, input.discount || 0),
     entry: Math.max(0, input.entry || 0),
     entrySplits: Math.round(clamp(input.entrySplits, 1, 12)),
@@ -163,24 +247,43 @@ function split(totalCents: number, count: number) {
 export function computeFlow(unitPrice: number, raw: FlowInput): FlowResult {
   const motoBox = raw.motoBox ? MOTO_BOX_PRICE : 0;
   const grossC = toCents(unitPrice + motoBox);
-  const discountC = Math.min(grossC, toCents(Math.max(0, raw.discount || 0)));
-  const totalC = grossC - discountC;
-  const input = normalizeFlow(raw, fromCents(totalC));
+  const moneyC = toCents(moneyOf({ offer: raw.offer || 0, discount: raw.discount || 0, motoBox: raw.motoBox }, unitPrice));
+  const dacaoC = toCents(dacaoTotal(raw.dacao));
+  const totalC = moneyC + dacaoC; // valor da proposta
+  const discountC = Math.max(0, grossC - totalC);
+  const input = normalizeFlow(raw, fromCents(moneyC));
   const warnings: string[] = [];
+  const notes: string[] = [];
   const lines: FlowLine[] = [];
-  const base = { tablePrice: unitPrice, motoBox, gross: fromCents(grossC), discount: fromCents(discountC), total: fromCents(totalC) };
+  const base = {
+    tablePrice: unitPrice,
+    motoBox,
+    gross: fromCents(grossC),
+    discount: fromCents(discountC),
+    money: fromCents(moneyC),
+    dacao: fromCents(dacaoC),
+    total: fromCents(totalC),
+  };
 
-  if (discountC > grossC * 0.3) warnings.push('Desconto acima de 30% do valor: precisa de aprovação especial da construtora.');
+  if (discountC > grossC * 0.3) notes.push('Proposta mais de 30% abaixo da tabela: a construtora avalia com atenção.');
+  const dacaoLine = (): FlowLine | null =>
+    dacaoC > 0
+      ? { key: 'dacao', label: input.dacao.length > 1 ? 'Dação em pagamento (bens)' : 'Dação em pagamento', count: 1, each: fromCents(dacaoC), last: fromCents(dacaoC), total: fromCents(dacaoC), when: 'na assinatura do contrato' }
+      : null;
 
   if (input.kind === 'avista') {
-    lines.push({ key: 'avista', label: 'Pagamento à vista', count: 1, each: base.total, last: base.total, total: base.total, when: 'na assinatura' });
-    return { ...base, lines, sumCheck: base.total, balanced: true, warnings };
+    if (moneyC > 0) lines.push({ key: 'avista', label: 'Pagamento à vista', count: 1, each: base.money, last: base.money, total: base.money, when: 'na assinatura' });
+    const d = dacaoLine();
+    if (d) lines.push(d);
+    return { ...base, lines, sumCheck: base.total, balanced: true, warnings, notes };
   }
+  const d0 = dacaoLine();
+  if (d0) lines.push(d0);
 
   const entryC = toCents(input.entry);
   const balloonsC = toCents(input.balloonsTotal);
   const keysC = toCents(input.keys);
-  const monthlyC = totalC - entryC - balloonsC - keysC;
+  const monthlyC = moneyC - entryC - balloonsC - keysC;
 
   if (entryC > 0) {
     const s = split(entryC, input.entrySplits);
@@ -208,21 +311,31 @@ export function computeFlow(unitPrice: number, raw: FlowInput): FlowResult {
     }
   }
   if (monthlyC < 0) {
-    warnings.push(`Entrada + reforços + chaves passam o valor da proposta em ${formatBRL(fromCents(-monthlyC), 2)}.`);
+    warnings.push(`Entrada + reforços + chaves passam o valor em dinheiro em ${formatBRL(fromCents(-monthlyC), 2)}.`);
   }
   if (balloonsC > 0) {
-    lines.push({ key: 'reforcos', label: 'Reforços anuais', count: input.balloons, ...split(balloonsC, input.balloons), total: fromCents(balloonsC), when: 'a cada 12 meses' });
+    lines.push({
+      key: 'reforcos',
+      label: `Reforços ${BALLOON_PLURAL[input.balloonEvery] ?? `a cada ${input.balloonEvery} meses`}`,
+      count: input.balloons,
+      ...split(balloonsC, input.balloons),
+      total: fromCents(balloonsC),
+      when: input.balloonEvery === 12 ? 'a cada 12 meses' : `a cada ${input.balloonEvery} meses`,
+    });
+  }
+  if (keysC > Math.round(totalC * KEYS_MAX_SHARE)) {
+    warnings.push(`A parcela das chaves pode ser no máximo 12% do valor da proposta (${formatBRL(fromCents(Math.round(totalC * KEYS_MAX_SHARE)), 2)}).`);
   }
   if (keysC > 0) {
     lines.push({ key: 'chaves', label: 'Parcela das chaves', count: 1, each: fromCents(keysC), last: fromCents(keysC), total: fromCents(keysC), when: 'na entrega das chaves' });
   }
-  const lastMonth = Math.max(input.months + input.entrySplits - 1, input.balloons * 12);
+  const lastMonth = Math.max(input.months + input.entrySplits - 1, input.balloons * input.balloonEvery);
   if (lastMonth > MAX_INSTALLMENTS) warnings.push(`O fluxo passa de ${MAX_INSTALLMENTS} meses.`);
 
   const sumC = lines.reduce((acc, line) => acc + toCents(line.each) * (line.count - 1) + toCents(line.last), 0);
   const balanced = sumC === totalC;
   if (!balanced && !warnings.length) warnings.push('A soma do fluxo não fecha com o valor da proposta.');
-  return { ...base, lines, sumCheck: fromCents(sumC), balanced, warnings };
+  return { ...base, lines, sumCheck: fromCents(sumC), balanced, warnings, notes };
 }
 
 /** "60× R$ 5.000,00" ou "60× R$ 5.000,00 (última R$ 5.000,07)". */
@@ -238,7 +351,7 @@ export function flowSummary(result: FlowResult): string {
 
 /** Nome do fluxo como foi combinado (ex.: "Entrada + 48x", "Entrada + mensais + reforços"). */
 export function flowTitle(input: Pick<FlowInput, 'kind' | 'months'>): string {
-  if (input.kind === 'mensal') return `Entrada + ${input.months}x`;
+  if (input.kind === 'mensal') return input.months ? `Entrada + ${input.months}x` : 'Entrada';
   return FLOW_PRESETS[input.kind].label;
 }
 
