@@ -4,10 +4,11 @@ import { PrivacyNotice } from './yes/Privacy';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
-import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, MapPin, Menu, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Calendar, MapPin, Menu, X } from 'lucide-react';
 import { Wordmark } from './comercial/chrome';
 import { FloorPicker } from './landing/FloorPicker';
 import { UnitDrawer } from './landing/UnitDrawer';
+import { AMENITY_IMAGE, LAZER_IMAGES, LazerViewer } from './landing/LazerViewer';
 import {
   ADDRESS,
   AVAILABLE_UNITS,
@@ -32,8 +33,6 @@ const NAV = [
   { to: '/absoluto/localizacao', label: 'Localização' },
 ];
 
-/** Vídeos gerados (Kling). Deixe vazio para usar só a imagem. */
-const HERO_VIDEO = '';
 
 const AMENITIES = [
   'Piscina adulto com raia integrada',
@@ -89,7 +88,7 @@ export function SiteLayout({ children, title }: { children: ReactNode; title: st
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
   return (
-    <div className="ab-site">
+    <div className="ab-site ab-light">
       <motion.div className="ab-progress" style={{ scaleX: progress }} />
       <header className={`ov-nav ${scrolled || pathname !== '/absoluto' ? 'is-scrolled' : ''}`}>
         <div className="ov-wrap flex h-[72px] items-center justify-between gap-4">
@@ -187,7 +186,7 @@ export function LazerPage() {
   return (
     <SiteLayout title="Lazer — Absoluto Residence">
       <PageHero img="/img/piscina.jpg" kicker="Lazer de resort" title="Viver bem, sem sair de casa." text="Mais de 20 itens de lazer, da piscina com raia ao pizza wine bar." />
-      <ZoomReveal src="/img/bangalos.jpg" kicker="Deck solarium" title="Bangalôs para desacelerar." text="Daybeds com cortinas de linho, prainha e bar molhado." />
+      <StillFeature src="/img/lazer/bangalos.webp" small="/img/lazer/bangalos-sm.webp" kicker="Deck solarium" title="Bangalôs para desacelerar." text="Daybeds com cortinas de linho, prainha e bar molhado." />
       <Amenities />
       <NextPage to="/absoluto/unidades" label="Escolha sua unidade" img="/img/loft-interior.jpg" />
     </SiteLayout>
@@ -248,6 +247,20 @@ function PageHero({ img, kicker, title, text, compact = false }: { img: string; 
 }
 
 /** Efeito de aproximação: a imagem começa como um quadro pequeno e cresce até ocupar a tela. */
+/** Imagem com texto, parada (sem zoom nem expansão). */
+function StillFeature({ src, small, kicker, title, text }: { src: string; small: string; kicker: string; title: string; text: string }) {
+  return (
+    <section className="ab-section !pt-6">
+      <div className="ov-wrap">
+        <img src={small} srcSet={`${small} 900w, ${src} 1920w`} sizes="(max-width: 900px) 100vw, 1200px" alt={title} loading="lazy" className="aspect-[16/9] w-full rounded-3xl object-cover" />
+        <p className="ov-kicker mt-8">{kicker}</p>
+        <h2 className="ov-serif mt-3 max-w-3xl text-4xl sm:text-6xl">{title}</h2>
+        <p className="mt-4 max-w-lg text-[color:var(--ov-muted)]">{text}</p>
+      </div>
+    </section>
+  );
+}
+
 function ZoomReveal({ src, kicker, title, text }: { src: string; kicker: string; title: string; text: string }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
@@ -349,77 +362,71 @@ function NextPage({ to, label, img }: { to: string; label: string; img: string }
 function Hero() {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const y = useTransform(scrollYProgress, [0, 1], ['0%', '28%']);
-  const scale = useTransform(scrollYProgress, [0, 1], [1.08, 1.22]);
+  const y = useTransform(scrollYProgress, [0, 1], ['0%', '10%']);
   const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const lift = useTransform(scrollYProgress, [0, 1], ['0%', '-30%']);
 
+  // fachada de dia, inteira (sem cortar o prédio), com a logo e a tipografia do Absoluto
   return (
-    <section ref={ref} className="ab-hero" aria-label="Absoluto Residence">
-      <motion.div className="ab-hero-media" style={{ y, scale }}>
-        {HERO_VIDEO ? (
-          <video src={HERO_VIDEO} poster="/img/hero-noturna.jpg" autoPlay muted loop playsInline />
-        ) : (
-          <img src="/img/hero-noturna.jpg" alt="Fachada noturna do Absoluto Residence" fetchPriority="high" />
-        )}
-      </motion.div>
-      <div className="ab-hero-shade" />
-      <motion.div className="ov-wrap ab-hero-content" style={{ opacity: fade, y: lift }}>
-        <motion.p className="ov-kicker" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.8 }}>
-          Porto Belo · Santa Catarina
-        </motion.p>
-        <h1 className="ab-hero-title ov-serif">
-          {['O clássico', 'que permanece.'].map((line, i) => (
-            <span key={line} className="ab-line">
-              <motion.span
-                initial={{ y: '110%' }}
-                animate={{ y: 0 }}
-                transition={{ delay: 0.35 + i * 0.15, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {line}
-              </motion.span>
-            </span>
-          ))}
-        </h1>
-        <motion.p
-          className="ab-hero-sub"
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8, duration: 0.9 }}
-        >
-          Absoluto Residence. Arquitetura neoclássica, lazer de resort e studios, apartamentos e lofts a poucos minutos do mar. Em até 72× direto com a construtora.
-        </motion.p>
-        <motion.div className="mt-8 flex flex-wrap gap-3" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1, duration: 0.9 }}>
-          <Link to="/absoluto/unidades" className="ov-btn ov-btn-gold">
-            Escolher minha unidade
-          </Link>
-          <Link to="/membros/propostas" className="ov-btn ov-btn-ghost">
-            Fazer proposta <ArrowUpRight size={16} />
-          </Link>
+    <section ref={ref} className="ab-dayhero" aria-label="Absoluto Residence">
+      <div className="ov-wrap ab-dayhero-grid">
+        <motion.div className="ab-dayhero-text" style={{ opacity: fade }}>
+          <motion.img
+            src="/img/marca/absoluto-logo-escura.png"
+            alt="Absoluto Residence"
+            className="ab-dayhero-logo"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.8 }}
+          />
+          <motion.p className="ov-kicker mt-8" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.8 }}>
+            Porto Belo · Santa Catarina
+          </motion.p>
+          <h1 className="ab-dayhero-title ov-serif">
+            {['O clássico', 'que permanece.'].map((line, i) => (
+              <span key={line} className="ab-line">
+                <motion.span initial={{ y: '110%' }} animate={{ y: 0 }} transition={{ delay: 0.35 + i * 0.15, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}>
+                  {line}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.p className="ab-dayhero-sub" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.9 }}>
+            Arquitetura neoclássica, lazer de resort e studios, apartamentos e lofts a poucos minutos do mar. Em até 100× direto com a construtora.
+          </motion.p>
+          <motion.div className="mt-8 flex flex-wrap gap-3" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1, duration: 0.9 }}>
+            <Link to="/absoluto/unidades" className="ov-btn ov-btn-gold">
+              Escolher minha unidade
+            </Link>
+            <Link to="/membros/propostas" className="ov-btn ov-btn-ghost">
+              Fazer proposta <ArrowUpRight size={16} />
+            </Link>
+          </motion.div>
+          <motion.dl className="ab-hero-stats" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 1 }}>
+            <div>
+              <dt>Studios</dt>
+              <dd>31,5 m²</dd>
+            </div>
+            <div>
+              <dt>Aptos 2 dorm.</dt>
+              <dd>52 m²</dd>
+            </div>
+            <div>
+              <dt>Lofts duplex</dt>
+              <dd>até 70 m²</dd>
+            </div>
+            <div>
+              <dt>Entrega</dt>
+              <dd>dez/2029</dd>
+            </div>
+          </motion.dl>
         </motion.div>
-        <motion.dl className="ab-hero-stats" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 1 }}>
-          <div>
-            <dt>Studios</dt>
-            <dd>31,5 m²</dd>
-          </div>
-          <div>
-            <dt>Aptos 2 dorm.</dt>
-            <dd>52 m²</dd>
-          </div>
-          <div>
-            <dt>Lofts duplex</dt>
-            <dd>até 70 m²</dd>
-          </div>
-          <div>
-            <dt>Entrega</dt>
-            <dd>dez/2029</dd>
-          </div>
-        </motion.dl>
-      </motion.div>
-      <a href="#conceito" className="ab-scroll-cue" aria-label="Rolar para o conceito">
-        <span />
-        <ArrowDown size={14} />
-      </a>
+        <motion.div className="ab-dayhero-media" style={{ y }} initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}>
+          <picture>
+            <source media="(max-width: 767px)" srcSet="/img/absoluto-diurna-frontal-sm.webp" />
+            <img src="/img/absoluto-diurna-frontal.webp" alt="Fachada do Absoluto Residence durante o dia" fetchPriority="high" />
+          </picture>
+        </motion.div>
+      </div>
     </section>
   );
 }
@@ -497,7 +504,7 @@ function Concept() {
                   <span>itens de lazer, do bar molhado ao fireplace</span>
                 </div>
                 <div>
-                  <strong>72×</strong>
+                  <strong>100×</strong>
                   <span>parcelamento direto com a {BUILDER}, corrigido pelo CUB/SC</span>
                 </div>
               </div>
@@ -514,6 +521,7 @@ function Concept() {
 
 function Amenities() {
   const ref = useRef<HTMLElement>(null);
+  const [viewer, setViewer] = useState<number | null>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const x = useTransform(scrollYProgress, [0, 1], ['2%', '-68%']);
 
@@ -556,12 +564,22 @@ function Amenities() {
         ))}
       </div>
       <div className="ov-wrap ab-amenity-list">
-        {AMENITIES.map((item, i) => (
-          <Reveal key={item} delay={(i % 6) * 0.04}>
-            <span>{item}</span>
-          </Reveal>
-        ))}
+        {AMENITIES.map((item, i) => {
+          const key = AMENITY_IMAGE[item];
+          return (
+            <Reveal key={item} delay={(i % 6) * 0.04}>
+              {key ? (
+                <button type="button" className="ab-amenity-btn" onClick={() => setViewer(LAZER_IMAGES.findIndex((img) => img.key === key))}>
+                  {item}
+                </button>
+              ) : (
+                <span>{item}</span>
+              )}
+            </Reveal>
+          );
+        })}
       </div>
+      {viewer != null ? <LazerViewer start={viewer} onClose={() => setViewer(null)} /> : null}
     </section>
   );
 }
@@ -648,7 +666,7 @@ function PriceTable() {
               <p className="ov-kicker">Tabela de vendas · {TABLE_DATE}</p>
               <h2 className="ov-serif mt-3 text-4xl sm:text-6xl">Unidades disponíveis</h2>
               <p className="mt-3 max-w-xl text-[color:var(--ov-muted)]">
-                Entrada + saldo em até 72× direto com a construtora. Valores corrigidos pelo CUB/SC. Box para moto (2 m²): {formatBRL(MOTO_BOX_PRICE)}.
+                Entrada + saldo em até 100× direto com a construtora. Valores corrigidos pelo CUB/SC. Box para sua moto: {formatBRL(MOTO_BOX_PRICE)}.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -754,7 +772,7 @@ function Closing() {
           <p className="ov-kicker justify-center">Corretores e clientes</p>
           <h2 className="ov-serif mx-auto mt-4 max-w-3xl text-4xl sm:text-6xl">Escolheu a unidade? Faça sua proposta agora.</h2>
           <p className="mx-auto mt-5 max-w-xl text-[color:var(--ov-cream)]/75">
-            Cadastro aberto para corretores. Cliente cadastrado, fluxo de pagamento da tabela e contrato pronto para assinar. Comissão de 8%.
+            Cadastro aberto para corretores. Cliente cadastrado, fluxo de pagamento da tabela e contrato pronto para assinar.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/membros/propostas" className="ov-btn ov-btn-gold">
@@ -789,7 +807,7 @@ function Footer() {
             Área do corretor
           </Link>
           <Link to="/" className="inline-flex items-center gap-3 text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
-            Um empreendimento <img src="/img/marca/yes-logo-branca.png" alt="YES Construtora" className="h-6 w-auto" />
+            Um empreendimento <img src="/img/marca/yes-logo-preta.png" alt="YES Construtora" className="h-6 w-auto" />
           </Link>
           <span className="text-xs text-[color:var(--ov-muted)]">
             © {new Date().getFullYear()} YES Construtora Ltda · CNPJ 12.231.327/0001-53 ·{' '}

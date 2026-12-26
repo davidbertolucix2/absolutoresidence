@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../MoneyField';
 import { FormEvent, useEffect, useState } from 'react';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
 import { useStore } from '../../store';
@@ -87,7 +88,7 @@ export function AdminEmpresa() {
           </label>
           <label>
             <span className={labelClass}>Valor (R$)</span>
-            <input className={fieldClass} type="number" min={1} value={form.reservationAmount} onChange={(e) => setForm((c) => ({ ...c, reservationAmount: Number(e.target.value) || 1000 }))} />
+            <MoneyInput value={form.reservationAmount} onChange={(v) => setForm((c) => ({ ...c, reservationAmount: v || 1000 }))} label="Valor do sinal" />
           </label>
         </div>
         <button type="submit" className={primaryBtn}>

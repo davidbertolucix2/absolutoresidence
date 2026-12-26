@@ -22,7 +22,7 @@ export type Development = {
 export const BRAND = {
   name: 'YES Construtora',
   instagram: '@yesconstrutora',
-  instagramUrl: 'https://www.instagram.com/yesconstrutora/',
+  instagramUrl: 'https://www.instagram.com/yesconstrutora',
   // o sinal de reserva cai na conta da YES Construtora (Bradesco, Pix celular)
   reservationPayee: 'YES CONSTRUTORA LTDA',
   whatsapp: '5551997798693',

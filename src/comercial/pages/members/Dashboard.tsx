@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AVAILABLE_UNITS, formatBRL } from '../../../data/units';
 import { formatDate, nextMonday } from '../../format';
-import { closedVolume, COMMISSION_LABEL, ledgerOf, sumByStatus } from '../../commission';
+import { closedVolume, ledgerOf, sumByStatus } from '../../commission';
 import { useStore } from '../../store';
 import { primaryBtn, secondaryBtn } from '../../chrome';
 
@@ -42,7 +42,7 @@ export function MembersDashboard() {
       </div>
 
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 md:grid-cols-4">
-        <MoneyCard label="Comissão total" value={formatBRL(total, 2)} detail={COMMISSION_LABEL} />
+        <MoneyCard label="Comissão estimada" value={formatBRL(total, 2)} detail="5% · a combinar com a construtora" />
         <MoneyCard label="A receber" value={formatBRL(sumByStatus(rows, 'a_receber'), 2)} detail={`Próximo lote: ${formatDate(nextMonday())}`} />
         <MoneyCard label="Recebido" value={formatBRL(sumByStatus(rows, 'recebido'), 2)} detail="Já creditado" />
         <MoneyCard label="Pendente" value={formatBRL(sumByStatus(rows, 'pendente'), 2)} detail="Aguardando entrada" />

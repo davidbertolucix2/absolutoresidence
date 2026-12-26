@@ -9,6 +9,8 @@
 //        { action: 'config', autoEnabled, autoPct }                 valorização automática mensal
 //        { dev, action: 'drive-sync' }                              ler agora a tabela do Drive
 //        { action: 'drive-pause', paused }                          pausar/retomar a leitura automática do Drive
+//        { dev, action: 'promo', ids: ['601'], amount: 100000, until: '2027-01-31' }   promoção (R$ a menos) até a data
+//        { dev, action: 'promo-clear', ids: ['601'] }                                  encerra a promoção
 // A tabela do Drive é conferida sozinha a cada 15 minutos (quando alguém abre o site/CRM) e todo dia pelo cron.
 import { hasRedis, isAdminLive, readBody } from './_lib/redis.js';
 import { STATUSES, applyPct, getConfig, getLog, getTable, saveConfig, saveTable } from './_lib/tables.js';
@@ -114,6 +116,25 @@ export default async function handler(req, res) {
       }
       if (body.action === 'import' && body.source) table.source = String(body.source).slice(0, 120);
       log = { by: 'gestão', text: `${body.action === 'import' ? `Tabela nova${body.source ? ` (${String(body.source).slice(0, 80)})` : ''}` : 'Edição manual'}: ${lines.length} unidade(s). ${lines.slice(0, 12).join('; ')}${lines.length > 12 ? '…' : ''}` };
+    } else if (body.action === 'promo' || body.action === 'promo-clear') {
+      const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((id) => table.units[id]);
+      if (!ids.length) {
+        res.status(400).json({ error: 'Marque as unidades da promoção.' });
+        return;
+      }
+      if (body.action === 'promo') {
+        const amount = Math.round(Number(body.amount));
+        const until = String(body.until || '');
+        if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(until)) {
+          res.status(400).json({ error: 'Informe o valor do desconto e a data de término.' });
+          return;
+        }
+        for (const id of ids) table.units[id].promo = { amount, until, at: new Date().toISOString() };
+        log = { by: 'gestão', text: `Promoção de ${brl(amount)} a menos até ${until.split('-').reverse().join('/')}: ${ids.join(', ')}.` };
+      } else {
+        for (const id of ids) delete table.units[id].promo;
+        log = { by: 'gestão', text: `Promoção encerrada: ${ids.join(', ')}.` };
+      }
     } else if (body.action === 'reajuste') {
       const pct = Number(body.pct);
       if (!Number.isFinite(pct) || Math.abs(pct) > 50) {

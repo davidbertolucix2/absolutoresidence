@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
-import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, Sheet, Trophy, Wallet } from 'lucide-react';
+import { Building2, ClipboardCheck, Eraser, FileText, LayoutDashboard, LogOut, Sheet, Trophy, Users } from 'lucide-react';
 import { primaryBtn, Wordmark, YesWordmark } from '../../chrome';
 import { getAdminKey } from '../../crmApi';
 import { getAuthToken } from '../../googleAuth';
 import { useStore } from '../../store';
+import { NotificationBell } from '../../notify';
 import { InstallAppButton, usePwaArea } from '../../pwa';
 import { GuidedTour, HelpButton } from '../../tour';
 import { ThemeToggle, useAreaTheme } from '../../theme';
@@ -14,7 +15,7 @@ const NAV = [
   { to: '/admin/propostas', tour: 'nav-propostas', label: 'Propostas · CRM', icon: FileText },
   { to: '/admin/tabela', tour: 'nav-tabela', label: 'Tabela de vendas', icon: Sheet },
   { to: '/admin/cadastros', tour: 'nav-corretores', label: 'Corretores', icon: ClipboardCheck },
-  { to: '/admin/comissoes', tour: 'nav-comissoes', label: 'Comissões', icon: Wallet },
+  { to: '/admin/clientes', tour: 'nav-clientes', label: 'Clientes', icon: Users },
   { to: '/admin/ranking', tour: 'nav-ranking', label: 'Ranking', icon: Trophy },
   { to: '/admin/empresa', tour: 'nav-empresa', label: 'Empresa', icon: Building2 },
   { to: '/admin/testes', tour: 'nav-testes', label: 'Dados de teste', icon: Eraser },
@@ -54,9 +55,12 @@ export function AdminGate() {
   return (
     <div className="min-h-dvh overflow-x-clip lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="print:hidden hidden flex-col border-r border-[color:var(--ov-line)] bg-[color:var(--ov-bg-2)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
-        <Link to="/admin" className="px-2">
-          <YesWordmark sub="Gestão" />
-        </Link>
+        <div className="flex items-start justify-between gap-2">
+          <Link to="/admin" className="px-2">
+            <YesWordmark sub="Gestão" />
+          </Link>
+          <NotificationBell area="admin" />
+        </div>
         <p className="mt-6 truncate px-2 text-xs text-[color:var(--ov-muted)]">{session.name}</p>
         <p className="px-2 text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-gold)]">Gestão</p>
         <nav className="mt-6 flex-1 space-y-1">
@@ -97,6 +101,7 @@ export function AdminGate() {
               <YesWordmark sub="Gestão" />
             </Link>
             <span className="ml-auto" />
+            <NotificationBell area="admin" />
             <InstallAppButton area="admin" className="!px-3 !py-1.5" />
             <ThemeToggle compact />
             <button type="button" onClick={logout} aria-label="Sair" className="grid h-9 w-9 place-items-center rounded-full text-[color:var(--ov-muted)]">

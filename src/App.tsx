@@ -6,7 +6,7 @@ import { LoginPage } from './comercial/pages/Login';
 import { AdminGate } from './comercial/pages/admin/AdminGate';
 import { AdminOverview } from './comercial/pages/admin/Overview';
 import { AdminCadastros } from './comercial/pages/admin/Cadastros';
-import { AdminComissoes } from './comercial/pages/admin/Comissoes';
+import { AdminClientes } from './comercial/pages/admin/Clientes';
 import { AdminEmpresa } from './comercial/pages/admin/Empresa';
 import { AdminPropostas } from './comercial/pages/admin/Propostas';
 import { AdminLimpeza } from './comercial/pages/admin/Limpeza';
@@ -22,7 +22,7 @@ import { MembersMaterials } from './comercial/pages/members/Materials';
 import { HomePage, LazerPage, LocalizacaoPage, ProjetoPage, UnidadesPage } from './Landing';
 import { DevelopmentPage, YesHome } from './yes/YesSite';
 import { PrimePage } from './yes/Prime';
-import { PrivacyPage } from './yes/Privacy';
+import { PrivacyPage, TermsPage } from './yes/Privacy';
 import { DEVELOPMENT_LIST } from './data/developments';
 
 function ScrollManager() {
@@ -52,6 +52,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<YesHome />} />
             <Route path="/privacidade" element={<PrivacyPage />} />
+            <Route path="/termos" element={<TermsPage />} />
             <Route path="/absoluto" element={<HomePage />} />
             <Route path="/absoluto/projeto" element={<ProjetoPage />} />
             <Route path="/absoluto/lazer" element={<LazerPage />} />
@@ -78,7 +79,8 @@ export default function App() {
               <Route path="propostas" element={<AdminPropostas />} />
               <Route path="tabela" element={<AdminTabela />} />
               <Route path="cadastros" element={<AdminCadastros />} />
-              <Route path="comissoes" element={<AdminComissoes />} />
+              <Route path="clientes" element={<AdminClientes />} />
+              <Route path="comissoes" element={<Navigate to="/admin" replace />} />
               <Route path="empresa" element={<AdminEmpresa />} />
               <Route path="ranking" element={<AdminRanking />} />
               <Route path="testes" element={<AdminLimpeza />} />

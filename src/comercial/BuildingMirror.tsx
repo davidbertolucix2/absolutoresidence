@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
-import { FLOORS, KIND_LABEL, KIND_SHORT, LOFT_FLOOR, UNITS, formatArea, formatBRL, unitPlan, type Unit } from '../data/units';
+import { FLOORS, KIND_LABEL, KIND_SHORT, LOFT_FLOOR, UNITS, formatArea, formatBRL, promoActive, promoDaysLeft, salePrice, unitPlan, type Unit } from '../data/units';
 
 const FACADE_ORDER = [6, 5, 4, 0, 3, 2, 1]; // 0 = núcleo de circulação
 const COLS = '1.35fr 1fr 1fr 0.42fr 1fr 1fr 1.35fr';
@@ -24,6 +24,8 @@ export function BuildingMirror({
   reserved = {},
   proposeHref,
   adminHref,
+  picked,
+  onPick,
 }: {
   /** unidades reservadas (além das marcadas na tabela): id → número da proposta */
   reserved?: Record<string, string | true>;
@@ -31,6 +33,9 @@ export function BuildingMirror({
   proposeHref?: (unit: Unit) => string;
   /** link de gestão (painel) */
   adminHref?: string;
+  /** modo de seleção (promoções da gestão): unidades marcadas */
+  picked?: Set<string>;
+  onPick?: (unit: Unit) => void;
 }) {
   const [selected, setSelected] = useState<Unit | null>(null);
   const stateOf = (u: Unit): State => (u.status === 'vendido' ? 'vendido' : u.status === 'reservado' || reserved[u.id] ? 'reservado' : 'disponivel');
@@ -82,16 +87,20 @@ export function BuildingMirror({
                         <button
                           key={u.id}
                           type="button"
-                          onClick={() => setSelected(u)}
+                          onClick={() => (onPick ? onPick(u) : setSelected(u))}
                           aria-label={`Unidade ${u.id}, ${KIND_SHORT[u.kind]}, ${st.label}`}
                           className={`relative flex min-w-0 flex-col items-center justify-center rounded-[3px] border px-0.5 text-center leading-tight transition ${
                             loft ? 'h-[70px] sm:h-[84px]' : 'h-[34px] sm:h-[42px]'
-                          } ${active ? 'ring-2 ring-[color:var(--ov-cream)]' : ''}`}
+                          } ${active && !onPick ? 'ring-2 ring-[color:var(--ov-cream)]' : ''} ${picked?.has(u.id) ? 'ring-2 ring-[color:var(--ov-gold)] ring-offset-1 ring-offset-[color:var(--ov-bg-2)]' : ''}`}
                           style={{ background: st.bg, borderColor: st.border, color: st.fg }}
                         >
                           {loft ? <span className="absolute inset-x-1 top-1/2 border-t border-dashed opacity-30" style={{ borderColor: st.fg }} /> : null}
                           <span className="text-[10px] font-bold tabular-nums sm:text-xs">{u.id}</span>
-                          {stateOf(u) === 'disponivel' && u.price ? <span className="hidden text-[9px] opacity-90 sm:block">{shortPrice(u.price)}</span> : null}
+                          {stateOf(u) === 'disponivel' && u.price ? <span className="hidden text-[9px] opacity-90 sm:block">{shortPrice(salePrice(u))}</span> : null}
+                          {promoActive(u.promo) && stateOf(u) !== 'vendido' ? (
+                            <span className="absolute -right-1 -top-1 rounded-full bg-[color:var(--ov-gold)] px-1 text-[7px] font-bold uppercase leading-3 text-[#14110c] sm:text-[8px]">%</span>
+                          ) : null}
+                          {picked?.has(u.id) ? <span className="absolute -left-1 -top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-[color:var(--ov-gold)] text-[8px] font-bold text-[#14110c]">✓</span> : null}
                           {loft ? <span className="text-[8px] font-semibold uppercase tracking-wider opacity-80 sm:text-[9px]">Loft</span> : null}
                         </button>
                       );
@@ -139,7 +148,12 @@ export function BuildingMirror({
               </div>
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)]">Valor</p>
-                <p className="font-semibold">{selState === 'vendido' || !sel.price ? '—' : formatBRL(sel.price)}</p>
+                <p className="font-semibold">{selState === 'vendido' || !sel.price ? '—' : formatBRL(salePrice(sel) ?? sel.price)}</p>
+                {selState !== 'vendido' && promoActive(sel.promo) ? (
+                  <p className="text-[11px] text-[color:var(--ov-gold-2)]">
+                    Promoção −{formatBRL(sel.promo.amount)} · {promoDaysLeft(sel.promo)} dia(s)
+                  </p>
+                ) : null}
               </div>
             </div>
             <div className="border-t border-[color:var(--ov-line)] p-4">

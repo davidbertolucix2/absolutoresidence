@@ -2,7 +2,7 @@
 // autônomas para entrega futura — ABSOLUTO"), preenchido com a proposta do CRM.
 // O texto das cláusulas segue o modelo enviado pela construtora; as marcações "EXCLUIR ISSO" do modelo
 // (observação do pavimento e legenda das vagas G1/G2/G3) foram retiradas.
-import type { FlowLine, FlowResult } from '../data/payment';
+import { dacaoTitle, DACAO_LABEL, dacaoValue, type FlowLine, type FlowResult } from '../data/payment';
 import { DELIVERY, formatBRL, LOFT_FLOOR, MOTO_BOX_PRICE, type Unit } from '../data/units';
 import type { Client, CompanyInfo, ContractRecord, MaritalStatus, RepProfile } from './types';
 
@@ -164,9 +164,9 @@ function bloco(title: string, line: FlowLine, cub: number | null, vencimento: st
 
 function precoText(flow: FlowResult, record: ContractRecord, company: CompanyInfo, cub: number | null, date: Date): string {
   const parts: string[] = [`Valor total, real e jurídico deste contrato nesta data: ${money(flow.total)}.`];
-  if (flow.discount > 0 || flow.motoBox) {
+  if (flow.discount > 0 || flow.motoBox || flow.dacao > 0) {
     parts.push(
-      `Composição: preço de tabela da unidade ${formatBRL(flow.tablePrice, 2)}${flow.motoBox ? ` + box para motocicleta ${formatBRL(MOTO_BOX_PRICE, 2)}` : ''}${flow.discount > 0 ? ` − desconto comercial ${formatBRL(flow.discount, 2)}` : ''}.`,
+      `Composição: preço de tabela da unidade ${formatBRL(flow.tablePrice, 2)}${flow.motoBox ? ` + box para motocicleta ${formatBRL(MOTO_BOX_PRICE, 2)}` : ''}${flow.discount > 0 ? `; valor negociado ${formatBRL(flow.total, 2)}` : ''}${flow.dacao > 0 ? `, sendo ${formatBRL(flow.money, 2)} em moeda corrente e ${formatBRL(flow.dacao, 2)} em dação em pagamento` : ''}.`,
     );
   }
   const banco = `, a ser pago através de TED no ${company.bank || 'banco indicado pela PROMITENTE VENDEDORA'}, ficando a quitação vinculada a efetivação da transferência`;
@@ -184,8 +184,23 @@ function precoText(flow: FlowResult, record: ContractRecord, company: CompanyInf
       parts.push(
         bloco('PARCELAS MENSAIS', line, cub, `Data do vencimento da primeira parcela: ${fmtDate(first)}.\nAs demais parcelas terão vencimento nos mesmos dias do calendário civil dos meses imediatamente subseqüentes.`),
       );
+    } else if (line.key === 'dacao') {
+      const bens = (record.flow.dacao || [])
+        .map((d, i) => `${String.fromCharCode(97 + i)}) ${DACAO_LABEL[d.type]}: ${dacaoTitle(d)}, recebido(a) pelo valor de ${money(dacaoValue(d))}`)
+        .join(';\n');
+      parts.push(
+        `DAÇÃO EM PAGAMENTO\n${money(line.total)} - ${cubTxt(line.total, cub)}.\nO(A,S) PROMITENTE(S) COMPRADOR(A, ES, AS) entrega(m) à PROMITENTE VENDEDORA, como parte do pagamento do preço, o(s) seguinte(s) bem(ns), livre(s) e desembaraçado(s) de quaisquer ônus, dívidas, multas, tributos ou restrições:\n${bens}.\nA transferência da propriedade e a entrega da posse do(s) bem(ns) ocorrerão na assinatura deste instrumento, ficando o(a,s) PROMITENTE(S) COMPRADOR(A, ES, AS) responsável(is) pelos débitos anteriores à entrega e pela evicção. Constatado ônus, vício ou divergência que reduza o valor do bem, a diferença deverá ser paga em moeda corrente em até 30 (trinta) dias da comunicação.`,
+      );
     } else if (line.key === 'reforcos') {
-      parts.push(bloco('PARCELA DE REFORÇO', line, cub, `Data do vencimento da primeira parcela: ${fmtDate(addMonths(date, 12))}; as demais, a cada 12 (doze) meses.`));
+      const every = record.flow.balloonEvery || 12;
+      parts.push(
+        bloco(
+          'PARCELA DE REFORÇO',
+          line,
+          cub,
+          `Data do vencimento da primeira parcela: ${fmtDate(addMonths(date, every))}; as demais, a cada ${String(every).padStart(2, '0')} (${inteiroExtenso(every)}) meses.`,
+        ),
+      );
     } else if (line.key === 'chaves') {
       parts.push(
         bloco(
@@ -212,7 +227,8 @@ function precoText(flow: FlowResult, record: ContractRecord, company: CompanyInf
     'k) Ocorrendo as hipóteses previstas no “caput” desta cláusula, também em relação aos substitutivos acima eleitos, fica desde já acordada a aplicação de índice que melhor reflita a variação do custo da construção e/ou a desvalorização da moeda corrente, desde que o mesmo seja calculado por instituição de reconhecida idoneidade.',
     'l) A comunicação da substituição de índices deverá ser feita pela PROMITENTE VENDEDORA ao(s) PROMITENTE(S) COMPRADOR(A, ES, AS) por escrito, e terá efeito meramente ratificatório, razão pela qual a substituição se operará a partir do fato que lhe deu origem e não da comunicação.',
     'm) Desde que esteja(m) adimplente(s) em relação às obrigações decorrentes do presente instrumento, pecuniárias ou não, o(a,s) PROMITENTE(S) COMPRADOR(A, ES, AS) poderá(ão) antecipar o pagamento das parcelas vincendas do preço, devendo fazê-lo, sempre, até o dia 05 (cinco) do respectivo mês, hipótese em que a correção monetária e os demais encargos serão calculados, relativamente ao valor a ser antecipado.',
-    'n) Após a quitação do saldo será efetuada a revisão dos valores pagos, sendo emitido pela PROMITENTE VENDEDORA o recibo geral de quitação. O referido recibo será fornecido no prazo máximo de 10 (dez) dias úteis da data de solicitação da(o, s) PROMITENTE(S) COMPRADOR(A, ES, AS), depois da quitação do preço.',
+    'n) Independentemente da opção por parcelas de reforço, o(a,s) PROMITENTE(S) COMPRADOR(A, ES, AS) poderá(ão), a qualquer tempo, efetuar pagamentos extraordinários para abatimento do saldo devedor, diretamente com a PROMITENTE VENDEDORA, aplicando-se a correção monetária até a data do pagamento.',
+    'o) Após a quitação do saldo será efetuada a revisão dos valores pagos, sendo emitido pela PROMITENTE VENDEDORA o recibo geral de quitação. O referido recibo será fornecido no prazo máximo de 10 (dez) dias úteis da data de solicitação da(o, s) PROMITENTE(S) COMPRADOR(A, ES, AS), depois da quitação do preço.',
   );
   return parts.join('\n\n');
 }

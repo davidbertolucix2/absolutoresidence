@@ -18,3 +18,31 @@ self.addEventListener('fetch', (event) => {
       .catch(() => caches.match(req.mode === 'navigate' ? self.registration.scope : req).then((hit) => hit || Response.error())),
   );
 });
+
+// Avisos (Web Push sem conteúdo): mostra o aviso e, ao tocar, abre a tela de propostas.
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    self.registration.showNotification('Novidade nas suas propostas', {
+      body: 'A construtora atualizou uma proposta sua. Toque para ver.',
+      icon: '/img/marca/yes-icone-180.png',
+      badge: '/img/marca/yes-icone-180.png',
+      tag: 'yes-membros',
+      renotify: true,
+      data: { url: '/membros/propostas' },
+    }),
+  );
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/membros/propostas';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => c.url.includes('/membros'));
+      if (open) {
+        open.navigate(url).catch(() => undefined);
+        return open.focus();
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});

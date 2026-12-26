@@ -3,7 +3,7 @@
 // a do Absoluto é a landing própria (/absoluto); os demais usam a página padrão abaixo (/prime, …).
 import { FormEvent, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, Menu, MessageCircle, X } from 'lucide-react';
+import { ArrowRight, Instagram, Menu, MessageCircle, X } from 'lucide-react';
 import { BRAND, DEVELOPMENT_LIST, type Development } from '../data/developments';
 import { AVAILABLE_UNITS, formatBRL } from '../data/units';
 import { fieldClass } from '../comercial/chrome';
@@ -92,7 +92,14 @@ export function YesLayout({ children, title }: { children: ReactNode; title: str
               { to: '/#sobre', label: 'A construtora', sub: 'Do projeto às chaves' },
               { to: '/#contato', label: 'Contato', sub: `WhatsApp ${BRAND.phoneLabel}` },
               { to: '/entrar', label: 'Área do corretor', sub: 'Propostas, reservas e material' },
+              { to: BRAND.instagramUrl, label: 'Instagram', sub: BRAND.instagram },
             ].map((item) =>
+              item.to.startsWith('http') ? (
+                <a key={item.to} href={item.to} target="_blank" rel="noreferrer" className="block rounded-2xl px-4 py-3 active:bg-white/5">
+                  <span className="block text-base font-semibold">{item.label}</span>
+                  <span className="block text-xs text-[color:var(--ov-muted)]">{item.sub}</span>
+                </a>
+              ) :
               item.to.startsWith('/#') ? (
                 <a key={item.to} href={item.to} onClick={() => setMenuOpen(false)} className="block rounded-2xl px-4 py-3 active:bg-white/5">
                   <span className="block text-base font-semibold">{item.label}</span>
@@ -114,15 +121,25 @@ export function YesLayout({ children, title }: { children: ReactNode; title: str
           <div>
             <YesLogo height={52} />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-[color:var(--ov-muted)]">
-              Construção e incorporação de alto padrão. Residencial, comercial e industrial.
+              Construção e incorporação de alto padrão: empreendimentos residenciais, casas de alto padrão, obras comerciais e industriais.
             </p>
+            <div className="mt-5 flex gap-2">
+              <a href={BRAND.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram da YES Construtora" className="grid h-10 w-10 place-items-center rounded-full border border-[color:var(--ov-line)] hover:border-[color:var(--ov-gold)]">
+                <Instagram size={18} />
+              </a>
+              <a href={whatsHref('Olá! Vim pelo site da YES Construtora.')} target="_blank" rel="noreferrer" aria-label="WhatsApp da YES Construtora" className="grid h-10 w-10 place-items-center rounded-full border border-[color:var(--ov-line)] hover:border-[color:var(--ov-gold)]">
+                <MessageCircle size={18} />
+              </a>
+            </div>
           </div>
           <div className="space-y-2 text-sm">
             <p className="ov-kicker">Comercial</p>
             <a href={whatsHref('Olá! Vim pelo site da YES Construtora.')} target="_blank" rel="noreferrer" className="block text-lg text-[color:var(--ov-gold-2)]">
               WhatsApp {BRAND.phoneLabel}
             </a>
-            <p className="text-[color:var(--ov-muted)]">Instagram {BRAND.instagram}</p>
+            <a href={BRAND.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
+              <Instagram size={15} /> {BRAND.instagram}
+            </a>
           </div>
           <div className="space-y-2 text-sm">
             <p className="ov-kicker">Empreendimentos</p>
@@ -137,9 +154,13 @@ export function YesLayout({ children, title }: { children: ReactNode; title: str
           </div>
         </div>
         <p className="ov-wrap mt-10 text-xs text-[color:var(--ov-muted)]">
-          © {new Date().getFullYear()} YES CONSTRUTORA LTDA · CNPJ 12.231.327/0001-53 · Cachoeirinha/RS. Imagens ilustrativas. ·{' '}
+          © {new Date().getFullYear()} YES CONSTRUTORA LTDA · CNPJ 12.231.327/0001-53 · Cachoeirinha/RS · Porto Belo/SC. Imagens ilustrativas. ·{' '}
           <Link to="/privacidade" className="underline">
             Política de privacidade
+          </Link>{' '}
+          ·{' '}
+          <Link to="/termos" className="underline">
+            Termos de uso
           </Link>
         </p>
       </footer>
@@ -188,7 +209,7 @@ export function YesHome() {
         <div className="ov-wrap relative z-10 pb-14 pt-32 md:pb-20 md:pt-40">
           <p className="ov-kicker">YES Construtora</p>
           <h1 className="ov-serif mt-4 max-w-4xl text-5xl leading-[1.02] sm:text-7xl">Construímos para quem quer mais.</h1>
-          <p className="mt-6 max-w-2xl text-lg text-[color:var(--ov-cream)]/80">Referência em construção de alto padrão. Residencial, comercial e industrial.</p>
+          <p className="mt-6 max-w-2xl text-lg text-[color:var(--ov-cream)]/80">Referência em construção de alto padrão. Empreendimentos residenciais, casas de alto padrão, obras comerciais e industriais.</p>
           <div className="mt-9 flex flex-wrap gap-3">
             <a href="#empreendimentos" className="ov-btn ov-btn-gold">
               Ver empreendimentos
@@ -221,11 +242,12 @@ export function YesHome() {
               A YES Construtora incorpora e constrói empreendimentos residenciais, comerciais e industriais, cuidando de cada etapa: terreno, projeto, aprovação, obra e
               entrega.
             </p>
+            <p>Também construiu e segue construindo casas de alto padrão sob medida, com o mesmo cuidado de projeto e acabamento dos nossos empreendimentos.</p>
             <div className="grid grid-cols-3 gap-4 pt-4">
               {[
-                ['2010', 'ano de fundação'],
                 [String(DEVELOPMENT_LIST.length), 'empreendimentos no site'],
-                ['72x', 'parcelamento direto com a construtora'],
+                ['Casas', 'de alto padrão sob medida'],
+                ['100x', 'parcelamento direto com a construtora'],
               ].map(([n, l]) => (
                 <div key={l}>
                   <p className="ov-serif text-4xl text-[color:var(--ov-gold-2)]">{n}</p>
@@ -240,7 +262,7 @@ export function YesHome() {
       <section className="ov-wrap py-16 md:py-24 text-center">
         <p className="ov-kicker justify-center">Corretores parceiros</p>
         <h2 className="ov-serif mx-auto mt-3 max-w-3xl text-4xl sm:text-5xl">Venda YES com proposta, reserva e Pix na palma da mão.</h2>
-        <p className="mx-auto mt-5 max-w-xl text-[color:var(--ov-cream)]/75">Disponibilidade em tempo real, material atualizado do Drive e comissão de 8%.</p>
+        <p className="mx-auto mt-5 max-w-xl text-[color:var(--ov-cream)]/75">Disponibilidade em tempo real e material atualizado do Drive.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link to="/entrar?modo=cadastro" className="ov-btn ov-btn-gold">
             Quero ser parceiro
