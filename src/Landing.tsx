@@ -772,7 +772,7 @@ function Closing() {
           <p className="ov-kicker justify-center">Corretores e clientes</p>
           <h2 className="ov-serif mx-auto mt-4 max-w-3xl text-4xl sm:text-6xl">Escolheu a unidade? Faça sua proposta agora.</h2>
           <p className="mx-auto mt-5 max-w-xl text-[color:var(--ov-cream)]/75">
-            Cadastro aberto para corretores. Cliente cadastrado, fluxo de pagamento da tabela e contrato pronto para assinar. Comissão de 8%.
+            Cadastro aberto para corretores. Cliente cadastrado, fluxo de pagamento da tabela e contrato pronto para assinar.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/membros/propostas" className="ov-btn ov-btn-gold">
@@ -807,7 +807,7 @@ function Footer() {
             Área do corretor
           </Link>
           <Link to="/" className="inline-flex items-center gap-3 text-[color:var(--ov-cream)]/80 hover:text-[color:var(--ov-cream)]">
-            Um empreendimento <img src="/img/marca/yes-logo-branca.png" alt="YES Construtora" className="h-6 w-auto" />
+            Um empreendimento <img src="/img/marca/yes-logo-preta.png" alt="YES Construtora" className="h-6 w-auto" />
           </Link>
           <span className="text-xs text-[color:var(--ov-muted)]">
             © {new Date().getFullYear()} YES Construtora Ltda · CNPJ 12.231.327/0001-53 ·{' '}

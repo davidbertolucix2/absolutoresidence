@@ -488,16 +488,16 @@ html { transition: background-color 0.2s ease; }
 .ab-dayhero { position: relative; overflow: hidden; background: linear-gradient(180deg, #cfe0f2 0%, #e7eef5 45%, var(--ov-bg) 100%); padding-top: 84px; }
 .ab-dayhero-grid { display: grid; gap: 1.5rem; align-items: end; }
 .ab-dayhero-text { padding-top: 1.5rem; }
-.ab-dayhero-logo { width: clamp(150px, 22vw, 230px); height: auto; }
-.ab-dayhero-title { margin-top: 0.9rem; font-size: clamp(2.8rem, min(8vw, 12vh), 6.5rem); line-height: 0.95; letter-spacing: -0.02em; font-weight: 400; color: #1d1b18; }
+.ab-dayhero-logo { width: clamp(130px, 14vw, 190px); height: auto; }
+.ab-dayhero-title { margin-top: 0.7rem; font-size: clamp(2.6rem, min(7vw, 10vh), 6rem); line-height: 0.95; letter-spacing: -0.02em; font-weight: 400; color: #1d1b18; }
 .ab-dayhero-sub { margin-top: 1.25rem; max-width: 32rem; font-size: clamp(1rem, 1.3vw, 1.1rem); line-height: 1.65; color: #4b4741; }
 .ab-dayhero .ab-hero-stats { border-top-color: rgba(29, 27, 24, 0.14); }
 .ab-dayhero .ab-hero-stats dt { color: #6a6560; }
 .ab-dayhero-media { display: flex; justify-content: center; align-items: flex-end; }
 .ab-dayhero-media img { display: block; width: 100%; max-width: 560px; height: auto; object-fit: contain; border-radius: 1.25rem 1.25rem 0 0; }
 @media (min-width: 900px) {
-  .ab-dayhero { min-height: 100svh; display: flex; align-items: flex-end; }
-  .ab-dayhero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 3rem; width: 100%; }
+  .ab-dayhero { min-height: 100svh; display: grid; align-items: end; }
+  .ab-dayhero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); gap: 3rem; }
   .ab-dayhero-text { padding-bottom: clamp(2.5rem, 7vh, 5rem); }
   .ab-dayhero-media img { width: auto; max-width: 100%; max-height: calc(100svh - 100px); }
 }
