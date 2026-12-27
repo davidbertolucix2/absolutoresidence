@@ -1,9 +1,12 @@
 // Avisos da área do corretor e da gestão, sem serviço pago:
 // 1) Web Push (padrão dos navegadores, chave VAPID própria). O aviso vai sem conteúdo: o celular
 //    mostra "novidade nas propostas" e, ao tocar, abre a tela certa. Assim não precisa criptografar nada.
-// 2) E-mail pelo Resend (plano gratuito), se RESEND_API_KEY estiver configurada na Vercel.
+// 2) E-mail pela caixa da administração da YES (SMTP da Umbler: SMTP_USER + SMTP_PASS na Vercel).
+//    Sem SMTP, tenta o Resend (RESEND_API_KEY). Sem nenhum dos dois, não envia e-mail.
 // Falhas aqui nunca derrubam o CRM.
 import crypto from 'node:crypto';
+import net from 'node:net';
+import tls from 'node:tls';
 import { parse, redis } from './redis.js';
 
 export const VAPID_PUBLIC = 'BPbtMwCO-t6CJK7dKZp6oV-xA_fS41Eo4rQdG_iXsRui_vCJzSTF9tmxP8hO_9hSbhovzmRoGE3h7wZ6l0MPn4c';
@@ -62,9 +65,108 @@ async function pushTo(who) {
   return sent;
 }
 
+/** Envio SMTP mínimo (STARTTLS na 587 ou TLS direto na 465), sem bibliotecas. */
+function smtpSend({ host, port, user, pass, from, to, subject, text }) {
+  return new Promise((resolve) => {
+    let sock = port === 465 ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
+    let buf = '';
+    let waiter = null;
+    const done = (ok) => {
+      try {
+        sock.end();
+      } catch {
+        /* já fechado */
+      }
+      resolve(ok);
+    };
+    const timer = setTimeout(() => done(false), 15000);
+    const onData = (d) => {
+      buf += d.toString('utf8');
+      // resposta completa: última linha "NNN texto" (sem hífen)
+      const lines = buf.split('\r\n').filter(Boolean);
+      const last = lines[lines.length - 1] || '';
+      if (/^\d{3} /.test(last) && buf.endsWith('\r\n') && waiter) {
+        const code = Number(last.slice(0, 3));
+        const w = waiter;
+        waiter = null;
+        buf = '';
+        w(code);
+      }
+    };
+    const read = () => new Promise((r) => (waiter = r));
+    const cmd = async (line) => {
+      const p = read();
+      sock.write(line + '\r\n');
+      return p;
+    };
+    sock.on('data', onData);
+    sock.on('error', () => {
+      clearTimeout(timer);
+      resolve(false);
+    });
+    const b64 = (v) => Buffer.from(v, 'utf8').toString('base64');
+    const name = from.match(/^(.*)<(.+)>$/);
+    const fromAddr = name ? name[2].trim() : from;
+    (async () => {
+      if ((await read()) !== 220) return done(false);
+      if ((await cmd('EHLO yesconstrutora.vercel.app')) !== 250) return done(false);
+      if (port !== 465) {
+        if ((await cmd('STARTTLS')) !== 220) return done(false);
+        sock.removeListener('data', onData);
+        sock = tls.connect({ socket: sock, servername: host });
+        sock.on('data', onData);
+        sock.on('error', () => resolve(false));
+        await new Promise((r) => sock.once('secureConnect', r));
+        if ((await cmd('EHLO yesconstrutora.vercel.app')) !== 250) return done(false);
+      }
+      if ((await cmd('AUTH LOGIN')) !== 334) return done(false);
+      if ((await cmd(b64(user))) !== 334) return done(false);
+      if ((await cmd(b64(pass))) !== 235) return done(false);
+      if ((await cmd(`MAIL FROM:<${fromAddr}>`)) !== 250) return done(false);
+      for (const rcpt of to) if (![250, 251].includes(await cmd(`RCPT TO:<${rcpt}>`))) return done(false);
+      if ((await cmd('DATA')) !== 354) return done(false);
+      const headerFrom = name ? `=?UTF-8?B?${b64(name[1].trim())}?= <${fromAddr}>` : fromAddr;
+      const body = b64(text).replace(/.{76}/g, '$&\r\n');
+      const msg = [
+        `From: ${headerFrom}`,
+        `To: ${to.join(', ')}`,
+        `Subject: =?UTF-8?B?${b64(subject)}?=`,
+        `Date: ${new Date().toUTCString()}`,
+        `Message-ID: <${crypto.randomUUID()}@construtorayes.com.br>`,
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: base64',
+        '',
+        body,
+        '.',
+      ].join('\r\n');
+      const ok = (await cmd(msg)) === 250;
+      clearTimeout(timer);
+      await cmd('QUIT').catch(() => 0);
+      done(ok);
+    })().catch(() => done(false));
+  });
+}
+
 async function emailTo(to, subject, text, path) {
+  if (!to.length) return false;
+  const full = `${text}\n\nAbrir: ${SITE}${path}\n\nYES Construtora · aviso automático do sistema de propostas`;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (user && pass) {
+    return smtpSend({
+      host: process.env.SMTP_HOST || 'smtp.umbler.com',
+      port: Number(process.env.SMTP_PORT || 587),
+      user,
+      pass,
+      from: process.env.NOTIFY_FROM || `YES Construtora <${user}>`,
+      to,
+      subject,
+      text: full,
+    });
+  }
   const key = process.env.RESEND_API_KEY;
-  if (!key || !to.length) return false;
+  if (!key) return false;
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
