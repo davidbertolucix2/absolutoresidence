@@ -144,7 +144,7 @@ export function AdminOverview() {
         {online.crm ? 'CRM online' : 'CRM deste navegador'}
       </p>
 
-      <VgvCandles sold={vgv.sold} total={vgv.total} left={vgv.left} pct={vgv.pct} estimated={vgv.estimated > 0} />
+      <VgvCandles sold={vgv.sold} total={vgv.total} pct={vgv.pct} soldUnits={inv.by.vendido.n} totalUnits={UNITS.length} estimated={vgv.estimated > 0} />
 
       {/* VGV */}
       <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -331,7 +331,7 @@ function Kpi({ label, value, hint, accent, bar }: { label: string; value: string
 }
 
 /** Duas velas: VGV vendido e VGV total do empreendimento. */
-function VgvCandles({ sold, total, left, pct, estimated }: { sold: number; total: number; left: number; pct: number; estimated: boolean }) {
+function VgvCandles({ sold, total, pct, soldUnits, totalUnits, estimated }: { sold: number; total: number; pct: number; soldUnits: number; totalUnits: number; estimated: boolean }) {
   return (
     <section className="ov-card mt-6 flex items-end gap-5 p-4 sm:gap-8 sm:p-5">
       <div className="flex h-40 shrink-0 items-end gap-3 sm:h-44 sm:gap-4">
@@ -340,11 +340,12 @@ function VgvCandles({ sold, total, left, pct, estimated }: { sold: number; total
       </div>
       <div className="min-w-0 flex-1 pb-1">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-muted)] sm:text-[11px]">VGV do empreendimento</p>
-        <p className="ov-serif mt-1 text-3xl text-[color:var(--ov-gold-2)] sm:text-4xl">{pct}%</p>
-        <p className="text-xs text-[color:var(--ov-muted)]">já vendido</p>
+        <p className="ov-serif mt-1 text-3xl text-[color:var(--ov-gold-2)] sm:text-4xl">
+          {soldUnits} <span className="text-lg text-[color:var(--ov-muted)] sm:text-xl">de {totalUnits}</span>
+        </p>
+        <p className="text-xs text-[color:var(--ov-muted)]">unidades vendidas</p>
         <div className="mt-3 space-y-1 text-sm">
           <p className="flex justify-between gap-2"><span className="text-[color:var(--ov-muted)]">Vendido</span><b className="tabular-nums">{mi(sold)}</b></p>
-          <p className="flex justify-between gap-2"><span className="text-[color:var(--ov-muted)]">Falta vender</span><b className="tabular-nums">{mi(left)}</b></p>
           <p className="flex justify-between gap-2"><span className="text-[color:var(--ov-muted)]">Total</span><b className="tabular-nums">{mi(total)}</b></p>
         </div>
         {estimated ? <p className="mt-2 text-[10px] leading-snug text-[color:var(--ov-muted)]">Vendas anteriores ao CRM estimadas pelo R$/m² da tabela atual.</p> : null}
