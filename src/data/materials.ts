@@ -132,3 +132,88 @@ export const OBRA_UPDATES: ObraUpdate[] = [
     url: folder('1KMkOL28wZuxL-2NutLtA0gxyw7bMEErg'),
   },
 ];
+
+// ------------------------------------------------------------------ Prime Residence (Campo Bom/RS)
+// Pasta "Prime Residence" do Drive da YES (compartilhada por link).
+export const PRIME_DRIVE_ROOT_ID = '19g7sOqv7oJ0Be2rAY5e3I4qc9tjCEGFX';
+export const PRIME_DRIVE_ROOT = folder(PRIME_DRIVE_ROOT_ID);
+
+export const PRIME_MATERIAL_FOLDERS: MaterialFolder[] = [
+  {
+    id: 'prime-perspectivas',
+    title: 'Perspectivas',
+    description: 'Fachada em alta resolução (vertical e horizontal), garagem e vídeo da fachada.',
+    kind: 'imagens',
+    driveId: '1thK1YAdH0bUyls67zGzn4EaMWYMwaJlj',
+    url: folder('1thK1YAdH0bUyls67zGzn4EaMWYMwaJlj'),
+    cover: '/prime/galeria/fachada-rua-sm.webp',
+  },
+  {
+    id: 'prime-internas',
+    title: 'Internas',
+    description: 'Espaço gourmet, kids, deck solarium, fitness, bicicletário e garagem.',
+    kind: 'imagens',
+    driveId: '1IGOZYz3INTipXDjztjIDFRrOOQ-SN3u0',
+    url: folder('1IGOZYz3INTipXDjztjIDFRrOOQ-SN3u0'),
+    cover: '/prime/galeria/gourmet-sm.webp',
+  },
+  {
+    id: 'prime-plantas',
+    title: 'Projetos humanizados',
+    description: 'Planta baixa humanizada do pavimento tipo.',
+    kind: 'plantas',
+    driveId: '1oD51NUmpV6AdtoE7OSazKJ4ImqdWWEQb',
+    url: folder('1oD51NUmpV6AdtoE7OSazKJ4ImqdWWEQb'),
+    cover: '/prime/galeria/planta-sm.webp',
+  },
+  {
+    id: 'prime-videos',
+    title: 'Vídeos',
+    description: 'Vídeos do fitness, espaço kids e bicicletário para status e anúncios.',
+    kind: 'apresentacao',
+    driveId: '1xn4nxkNEoz_DTNg_yvIhlJ8kdlNo8CoV',
+    url: folder('1xn4nxkNEoz_DTNg_yvIhlJ8kdlNo8CoV'),
+    cover: '/prime/galeria/fitness-sm.webp',
+  },
+];
+
+export const PRIME_MATERIAL_HIGHLIGHTS: MaterialHighlight[] = [
+  {
+    title: 'Tabela de vendas Prime 12/2026 (PDF)',
+    type: 'pdf',
+    url: file('1AhtMJ0AV2ftLBp87FVMd-Ly30VjxgOuh'),
+    note: 'Unidades disponíveis, valores e plano de pagamento (atualizada em 16/12/2026).',
+  },
+  {
+    title: 'Vídeo da fachada',
+    type: 'video',
+    url: file('19LaZFqZYJn45hxNRdPwDvAnoJn0Mhz4A'),
+    note: 'Animação da fachada para enviar a clientes.',
+  },
+  {
+    title: 'Planta baixa humanizada',
+    type: 'imagem',
+    url: file('1yk408Xm56ou3dMrW3kFMq9YZIfqyvFTv'),
+    note: 'Pavimento tipo com os dois apartamentos.',
+  },
+  {
+    title: 'Fachada — perspectiva diurna',
+    type: 'imagem',
+    url: file('1TzZV5J7F-dlh6Fv5CLW2wzritJWWN6PW'),
+    note: 'Imagem vertical em alta, boa para status e stories.',
+  },
+];
+
+export const PRIME_UPDATES: ObraUpdate[] = [
+  {
+    date: '2026-12-16',
+    title: 'Tabela de vendas Prime 12/2026',
+    text: '6 apartamentos disponíveis a R$ 545 mil, entrega prevista para dezembro de 2027. Já está em Unidades e nas propostas.',
+  },
+  {
+    date: '2026-04-07',
+    title: 'Renders e vídeos do Prime',
+    text: 'Perspectivas, áreas internas, planta humanizada e vídeos disponíveis nas pastas acima.',
+    url: folder('19g7sOqv7oJ0Be2rAY5e3I4qc9tjCEGFX'),
+  },
+];

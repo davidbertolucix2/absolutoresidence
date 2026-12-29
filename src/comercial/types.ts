@@ -72,7 +72,7 @@ export type ContractDraft = {
   by: string;
 };
 
-/** Unidade digitada à mão (empreendimento sem tabela cadastrada, ex.: Prime). */
+/** Unidade fora da tabela do Absoluto: Prime (preenchida pela tabela do Prime) ou empreendimento sem tabela (digitada). */
 export type ManualUnit = { label: string; description: string; price: number };
 
 export type RepAddress = {

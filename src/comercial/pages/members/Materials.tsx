@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Check, Copy, FileText, FolderOpen, HardHat, Image, MessageCircle, Video } from 'lucide-react';
 import { DriveBrowser, FileViewer, driveItemFromUrl, folderIdFromUrl, type DriveItem } from '../../DriveBrowser';
 import { primaryBtn, secondaryBtn } from '../../chrome';
@@ -10,6 +11,11 @@ import {
   MATERIAL_FOLDERS,
   MATERIAL_HIGHLIGHTS,
   OBRA_UPDATES,
+  PRIME_DRIVE_ROOT,
+  PRIME_DRIVE_ROOT_ID,
+  PRIME_MATERIAL_FOLDERS,
+  PRIME_MATERIAL_HIGHLIGHTS,
+  PRIME_UPDATES,
   type MaterialFolder,
   type MaterialHighlight,
 } from '../../../data/materials';
@@ -68,8 +74,9 @@ function formatDate(iso: string) {
   return `${d}/${m}/${y}`;
 }
 
+let SHARE_NAME = 'Absoluto Residence';
 function whatsappHref(title: string, url: string) {
-  return `https://wa.me/?text=${encodeURIComponent(`Absoluto Residence · ${title}\n${url}`)}`;
+  return `https://wa.me/?text=${encodeURIComponent(`${SHARE_NAME} · ${title}\n${url}`)}`;
 }
 
 function CopyButton({ url }: { url: string }) {
@@ -92,7 +99,15 @@ function CopyButton({ url }: { url: string }) {
 }
 
 export function MembersMaterials() {
-  const { folders } = useDriveFolders();
+  const { folders: absolutoFolders } = useDriveFolders();
+  const [params, setParams] = useSearchParams();
+  const isPrime = params.get('empreendimento') === 'prime';
+  SHARE_NAME = isPrime ? 'Prime Residence' : 'Absoluto Residence';
+  const folders = isPrime ? PRIME_MATERIAL_FOLDERS : absolutoFolders;
+  const highlights = isPrime ? PRIME_MATERIAL_HIGHLIGHTS : MATERIAL_HIGHLIGHTS;
+  const updates = isPrime ? PRIME_UPDATES : OBRA_UPDATES;
+  const rootId = isPrime ? PRIME_DRIVE_ROOT_ID : DRIVE_ROOT_ID;
+  const rootUrl = isPrime ? PRIME_DRIVE_ROOT : DRIVE_ROOT;
   const [browse, setBrowse] = useState<{ id: string; name: string } | null>(null);
   const [file, setFile] = useState<DriveItem | null>(null);
   // Abre o link dentro do CRM: pasta no navegador de material, arquivo no visualizador.
@@ -115,11 +130,32 @@ export function MembersMaterials() {
     <div>
       <p className="ov-kicker">Para divulgar</p>
       <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Material de divulgação</h1>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {(
+          [
+            ['absoluto', 'Absoluto · Porto Belo'],
+            ['prime', 'Prime · Campo Bom'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              setBrowse(null);
+              setParams(id === 'prime' ? { empreendimento: 'prime' } : {}, { replace: true });
+            }}
+            aria-pressed={(id === 'prime') === isPrime}
+            className={`rounded-full border px-4 py-2 text-xs font-semibold transition sm:text-sm ${(id === 'prime') === isPrime ? 'border-[color:var(--ov-gold)] bg-[color:var(--ov-gold)]/15 text-[color:var(--ov-cream)]' : 'border-[color:var(--ov-line)] text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <button type="button" onClick={() => setBrowse({ id: DRIVE_ROOT_ID, name: 'Todo o material' })} className={`${primaryBtn} inline-flex items-center gap-2`}>
+        <button type="button" onClick={() => setBrowse({ id: rootId, name: 'Todo o material' })} className={`${primaryBtn} inline-flex items-center gap-2`}>
           <FolderOpen size={16} /> Ver todo o material
         </button>
-        <a href={whatsappHref('Material de divulgação', DRIVE_ROOT)} target="_blank" rel="noreferrer" className={`${secondaryBtn} inline-flex items-center gap-2`}>
+        <a href={whatsappHref('Material de divulgação', rootUrl)} target="_blank" rel="noreferrer" className={`${secondaryBtn} inline-flex items-center gap-2`}>
           <MessageCircle size={16} /> Enviar pasta pelo WhatsApp
         </a>
       </div>
@@ -172,7 +208,7 @@ export function MembersMaterials() {
         <section>
           <h2 className="ov-serif text-2xl">Destaques</h2>
           <ul className="mt-5 space-y-3">
-            {MATERIAL_HIGHLIGHTS.map((item) => {
+            {highlights.map((item) => {
               const Icon = TYPE_ICON[item.type];
               return (
                 <li key={item.url} className="ov-card flex items-start gap-4 p-4">
@@ -203,9 +239,9 @@ export function MembersMaterials() {
         </section>
 
         <section>
-          <h2 className="ov-serif text-2xl">Atualizações da obra</h2>
+          <h2 className="ov-serif text-2xl">{isPrime ? 'Atualizações do Prime' : 'Atualizações da obra'}</h2>
           <ol className="mt-5 space-y-4 border-l border-[color:var(--ov-line)] pl-5">
-            {OBRA_UPDATES.map((item) => (
+            {updates.map((item) => (
               <li key={`${item.date}-${item.title}`} className="relative">
                 <span className="absolute -left-[26px] top-1.5 h-2.5 w-2.5 rounded-full bg-[color:var(--ov-gold)]" aria-hidden="true" />
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--ov-gold)]">{formatDate(item.date)}</p>
@@ -213,7 +249,7 @@ export function MembersMaterials() {
                 <p className="mt-1 text-sm text-[color:var(--ov-muted)]">{item.text}</p>
                 {item.url ? (
                   <button type="button" onClick={() => openLink(item.url!, item.title)} className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[color:var(--ov-gold)]">
-                    Ver fotos
+                    {isPrime ? 'Abrir pasta' : 'Ver fotos'}
                   </button>
                 ) : null}
               </li>
