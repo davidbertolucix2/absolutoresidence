@@ -29,6 +29,7 @@ export const PRIME_MEDIA = {
     g('gourmet', 'Espaço gourmet'),
     g('gourmet-2', 'Espaço gourmet'),
     g('fitness', 'Espaço fitness'),
+    g('kids', 'Espaço kids'),
     g('kids-2', 'Espaço kids'),
     g('solarium', 'Deck solarium'),
     g('solarium-2', 'Deck solarium'),
@@ -82,7 +83,7 @@ function Lightbox({ items, index, onClose, onMove }: { items: { src: string; lab
   let startX = 0;
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/95"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95"
       role="dialog"
       aria-label={item.label}
       onClick={onClose}

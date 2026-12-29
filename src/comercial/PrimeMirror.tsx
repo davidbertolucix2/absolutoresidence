@@ -70,7 +70,7 @@ export function PrimeMirror({ reserved = {}, proposeHref }: { reserved?: Record<
           ))}
           <p className="pt-1 text-xs text-[color:var(--ov-muted)]">Toque numa unidade disponível para montar a proposta.</p>
         </div>
-        <figure className="ov-card overflow-hidden p-3">
+        <figure className="ov-card self-start overflow-hidden p-3">
           <a href="/prime/galeria/planta.webp" target="_blank" rel="noreferrer">
             <img src="/prime/galeria/planta-sm.webp" alt="Planta humanizada do pavimento" className="w-full rounded-lg bg-white object-contain" />
           </a>
