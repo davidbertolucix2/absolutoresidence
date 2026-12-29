@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fieldClass, labelClass, primaryBtn, secondaryBtn } from '../../chrome';
 import { crmApi, getAdminKey, setAdminKey, type DriveSync } from '../../crmApi';
+import { useSearchParams } from 'react-router-dom';
+import { AdminTabelaPrime } from './TabelaPrime';
 import { applyLiveTable, FLOORS, formatBRL, KIND_SHORT, promoActive, promoDaysLeft, salePrice, UNITS, type Unit, type UnitStatus } from '../../../data/units';
 import { BuildingMirror } from '../../BuildingMirror';
 import { MoneyField, MoneyInput } from '../../MoneyField';
@@ -16,7 +18,44 @@ export function parseTableCsv(text: string): ImportRow[] {
   return parseTableText(text);
 }
 
+/** Tabela de vendas: Absoluto (completa) e Prime (10 unidades). */
 export function AdminTabela() {
+  const [params, setParams] = useSearchParams();
+  const dev = params.get('empreendimento') === 'prime' ? 'prime' : 'absoluto';
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap gap-2">
+        {(
+          [
+            ['absoluto', 'Absoluto · Porto Belo'],
+            ['prime', 'Prime · Campo Bom'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setParams(id === 'prime' ? { empreendimento: 'prime' } : {}, { replace: true })}
+            aria-pressed={dev === id}
+            className={`rounded-full border px-4 py-2 text-xs font-semibold transition sm:text-sm ${dev === id ? 'border-[color:var(--ov-gold)] bg-[color:var(--ov-gold)]/15 text-[color:var(--ov-cream)]' : 'border-[color:var(--ov-line)] text-[color:var(--ov-muted)] hover:text-[color:var(--ov-cream)]'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {dev === 'prime' ? (
+        <>
+          <p className="ov-kicker">Tabela de vendas</p>
+          <h1 className="ov-serif mt-2 text-3xl sm:text-4xl">Prime Residence</h1>
+          <AdminTabelaPrime />
+        </>
+      ) : (
+        <AdminTabelaAbsoluto />
+      )}
+    </div>
+  );
+}
+
+function AdminTabelaAbsoluto() {
   const [units, setUnits] = useState<Record<string, Row>>({});
   const [meta, setMeta] = useState<{ updatedAt: string | null; cub: number | null; autoEnabled: boolean; autoPct: number; source: string | null }>({ updatedAt: null, cub: null, autoEnabled: false, autoPct: 0, source: null });
   const [log, setLog] = useState<Log[]>([]);

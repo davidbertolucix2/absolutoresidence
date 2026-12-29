@@ -4,8 +4,9 @@
 // e pelo agendamento mensal de valorização (api/cron.js). Sem IA em nenhum passo.
 import { redis, parse, nowIso } from './redis.js';
 import seedAbsoluto from './seed-absoluto.js';
+import seedPrime from './seed-prime.js';
 
-const SEEDS = { absoluto: seedAbsoluto };
+const SEEDS = { absoluto: seedAbsoluto, prime: seedPrime };
 export const TABLE_KEY = (dev) => `yes:tables:${dev}`;
 export const LOG_KEY = (dev) => `yes:tables:${dev}:log`;
 export const CONFIG_KEY = 'yes:tables:config';

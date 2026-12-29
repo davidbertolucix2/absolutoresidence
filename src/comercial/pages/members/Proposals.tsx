@@ -16,6 +16,7 @@ import type { ContractRecord, ContractStatus, CrmStage } from '../../types';
 import { AVAILABLE_UNITS, FLOORS, formatArea, formatBRL, getUnit, KIND_LABEL, KIND_SHORT, MOTO_BOX_PRICE, promoActive, promoDaysLeft, salePrice, unitPlan } from '../../../data/units';
 import { computeFlow, dacaoTitle, flowTitle, lineAmount, presetFlow, type FlowInput } from '../../../data/payment';
 import { BRAND, DEVELOPMENT_LIST, getDevelopment, type DevelopmentId } from '../../../data/developments';
+import { PRIME_FLOORS, PRIME_TABLE_LABEL, PRIME_UNITS, getPrimeUnit, primeUnitDescription } from '../../../data/prime';
 
 export const CONTRACT_LABEL: Record<ContractStatus, string> = {
   rascunho: 'Rascunho',
@@ -47,6 +48,16 @@ export function MembersProposals() {
     const [dev, unitKey] = key.split(':');
     if (dev === 'absoluto') reserved[unitKey] = remoteReserved[key];
   });
+  // Prime: reservas do CRM (todos os corretores), da tabela e as assinadas neste aparelho
+  const primeReserved: Record<string, unknown> = {};
+  PRIME_UNITS.filter((u) => u.status === 'reservado').forEach((u) => (primeReserved[u.id] = 'Tabela'));
+  Object.keys(remoteReserved).forEach((key) => {
+    const [dev, unitKey] = key.split(':');
+    if (dev === 'prime') primeReserved[unitKey] = remoteReserved[key];
+  });
+  records.forEach((r) => {
+    if (r.development === 'prime' && r.stage !== 'perdida' && (r.status === 'assinado' || r.status === 'pago')) primeReserved[r.unitId] = r.number;
+  });
 
   const [devId, setDevId] = useState<DevelopmentId>((params.get('empreendimento') as DevelopmentId) || 'absoluto');
   const dev = getDevelopment(devId);
@@ -55,6 +66,16 @@ export function MembersProposals() {
   const [manualLabel, setManualLabel] = useState('');
   const [manualDesc, setManualDesc] = useState('');
   const [manualPrice, setManualPrice] = useState(0);
+  const [primeId, setPrimeId] = useState(params.get('empreendimento') === 'prime' ? params.get('unidade') || '' : '');
+  const primeUnit = devId === 'prime' ? getPrimeUnit(primeId) : undefined;
+  // Prime: a unidade escolhida na tabela preenche número, descrição e valor (preço da tabela, com promoção se houver)
+  useEffect(() => {
+    if (devId !== 'prime') return;
+    const u = getPrimeUnit(primeId);
+    setManualLabel(u ? u.id : '');
+    setManualDesc(u ? primeUnitDescription(u) : '');
+    setManualPrice(u ? salePrice(u) ?? 0 : 0);
+  }, [devId, primeId]);
   const [flow, setFlow] = useState<FlowInput>(() => presetFlow('mensal'));
   const [previewId, setPreviewId] = useState<string | null>(params.get('ver'));
   const [filter, setFilter] = useState<Filter>('todas');
@@ -156,7 +177,7 @@ export function MembersProposals() {
     }
   };
 
-  const canSubmit = Boolean(clientId && result && result.balanced && !result.warnings.length && (dev.hasTable ? unit : manualLabel.trim() && manualPrice > 0));
+  const canSubmit = Boolean(clientId && result && result.balanced && !result.warnings.length && (dev.hasTable ? unit : dev.id === 'prime' ? primeUnit && !primeReserved[primeUnit.id] && manualPrice > 0 : manualLabel.trim() && manualPrice > 0));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -201,6 +222,7 @@ export function MembersProposals() {
                   onClick={() => {
                     setDevId(item.id);
                     setUnitId('');
+                    setPrimeId('');
                     lastPrice.current = 0;
                   }}
                   className={`rounded-2xl border p-4 text-left transition ${
@@ -249,8 +271,8 @@ export function MembersProposals() {
           <section className="ov-card space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="ov-serif text-xl">3 · Unidade</h2>
-              {dev.hasTable ? (
-                <Link to="/membros/unidades" className="text-xs font-semibold text-[color:var(--ov-gold-2)]">
+              {dev.hasTable || dev.id === 'prime' ? (
+                <Link to={dev.id === 'prime' ? '/membros/unidades?empreendimento=prime' : '/membros/unidades'} className="text-xs font-semibold text-[color:var(--ov-gold-2)]">
                   Ver no prédio →
                 </Link>
               ) : null}
@@ -303,6 +325,56 @@ export function MembersProposals() {
                   <input type="checkbox" checked={flow.motoBox} onChange={(e) => setFlow((f) => ({ ...f, motoBox: e.target.checked }))} className="h-4 w-4 accent-[#c9a96e]" />
                   Incluir box para sua moto ({formatBRL(MOTO_BOX_PRICE)})
                 </label>
+              </>
+            ) : dev.id === 'prime' ? (
+              <>
+                <select className={fieldClass} value={primeId} onChange={(e) => setPrimeId(e.target.value)} required>
+                  <option value="">Selecione a unidade · {PRIME_TABLE_LABEL}</option>
+                  {PRIME_FLOORS.map((floor) => {
+                    const list = PRIME_UNITS.filter((u) => u.floor === floor && u.status !== 'vendido' && u.price != null);
+                    if (!list.length) return null;
+                    return (
+                      <optgroup key={floor} label={`${floor}º pavimento`}>
+                        {list.map((u) => (
+                          <option key={u.id} value={u.id} disabled={Boolean(primeReserved[u.id])}>
+                            {u.id} · {u.side} · {formatArea(u.area)} · box {u.box} · {formatBRL(salePrice(u) ?? 0)}
+                            {promoActive(u.promo) ? ' · promoção' : ''}
+                            {primeReserved[u.id] ? ' · reservada' : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
+                </select>
+                {primeUnit ? (
+                  <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-4 sm:grid-cols-[200px_1fr]">
+                    <img src="/prime/galeria/planta-sm.webp" alt="Planta humanizada do Prime" className="w-full rounded-xl bg-white object-contain" />
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                      <dt className="text-[color:var(--ov-muted)]">Tipologia</dt>
+                      <dd>2 dormitórios · 1 suíte</dd>
+                      <dt className="text-[color:var(--ov-muted)]">Pavimento</dt>
+                      <dd>
+                        {primeUnit.floor}º · {primeUnit.side.toLowerCase()}
+                      </dd>
+                      <dt className="text-[color:var(--ov-muted)]">Área</dt>
+                      <dd>aprox. {formatArea(primeUnit.area)}</dd>
+                      <dt className="text-[color:var(--ov-muted)]">Box e depósito</dt>
+                      <dd>
+                        Box {primeUnit.box} · depósito {primeUnit.deposit}
+                      </dd>
+                      <dt className="text-[color:var(--ov-muted)]">{promoActive(primeUnit.promo) ? 'Promoção' : 'Tabela'}</dt>
+                      <dd className="font-semibold text-[color:var(--ov-gold-2)]">
+                        {formatBRL(salePrice(primeUnit) ?? 0)}
+                        {promoActive(primeUnit.promo) ? (
+                          <span className="block text-[11px] font-normal text-[color:var(--ov-muted)]">
+                            <s>{formatBRL(primeUnit.price ?? 0)}</s> · −{formatBRL(primeUnit.promo.amount)} · {promoDaysLeft(primeUnit.promo)} dia(s)
+                          </span>
+                        ) : null}
+                      </dd>
+                    </dl>
+                  </div>
+                ) : null}
+                <p className="text-xs text-[color:var(--ov-muted)]">Tabela corrigida pelo CUB R16-A. Plano da construtora: 20% de entrada, 24 parcelas, 3 reforços e 36% financiados após a entrega, ou 30× direto.</p>
               </>
             ) : (
               <div className="grid grid-cols-[minmax(0,1fr)] [&>*]:min-w-0 gap-3 sm:grid-cols-[140px_1fr_200px]">

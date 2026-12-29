@@ -1,6 +1,6 @@
 // Empreendimentos da YES Construtora atendidos pela área do corretor.
-// Absoluto tem tabela completa (src/data/units.ts). Para os demais, enquanto a tabela não chega,
-// o corretor informa a unidade e o valor à mão e a gestão valida no CRM.
+// Absoluto tem tabela completa (src/data/units.ts). O Prime tem a sua em src/data/prime.ts (guardada como unidade
+// "manual" na proposta: número, descrição e valor vêm da tabela). Empreendimentos novos sem tabela: o corretor digita.
 
 export type DevelopmentId = 'absoluto' | 'prime';
 
@@ -52,11 +52,11 @@ export const DEVELOPMENTS: Record<DevelopmentId, Development> = {
     city: 'Campo Bom/RS',
     prefix: 'PRM',
     hasTable: false,
-    status: '10 apartamentos de 70 m²',
-    note: 'Tabela ainda não cadastrada: informe a unidade e o valor combinado. A gestão valida no CRM.',
-    cover: '/prime/capa.jpg',
+    status: 'Tabela 12/2026 · entrega dez/2027',
+    note: 'Unidades, boxes e valores da tabela de vendas vigente do Prime (atualizada pela YES no Drive).',
+    cover: '/prime/galeria/fachada-lateral-sm.webp',
     path: '/prime',
-    tagline: 'Alto padrão em Campo Bom: 2 dormitórios com suíte, sacada com churrasqueira e seis espaços de lazer.',
+    tagline: 'Alto padrão em Campo Bom: 2 dormitórios com suíte, depósito privativo, espaço gourmet, fitness, kids e solarium.',
     customPage: true,
   },
 };

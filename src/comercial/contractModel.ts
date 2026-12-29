@@ -4,6 +4,7 @@
 // (observação do pavimento e legenda das vagas G1/G2/G3) foram retiradas.
 import { dacaoTitle, DACAO_LABEL, dacaoValue, type FlowLine, type FlowResult } from '../data/payment';
 import { DELIVERY, formatBRL, LOFT_FLOOR, MOTO_BOX_PRICE, type Unit } from '../data/units';
+import { getPrimeUnit, PRIME_AREA, PRIME_DELIVERY } from '../data/prime';
 import type { Client, CompanyInfo, ContractRecord, MaritalStatus, RepProfile } from './types';
 
 export type Clause = { heading: string; body: string };
@@ -243,12 +244,18 @@ export function yesContractClauses(args: {
   unit: Unit | null;
   developmentName: string;
   isAbsoluto: boolean;
+  developmentId?: string;
   cub: number | null;
   date?: Date;
 }): Clause[] {
-  const { record, client, rep, company, flow, unit, developmentName, isAbsoluto, cub } = args;
+  const { record, client, rep, company, flow, unit, developmentName, isAbsoluto } = args;
+  const isPrime = args.developmentId === 'prime';
+  // o CUB guardado no sistema é o CUB/SC do Absoluto; o Prime corrige pelo CUB R16-A do RS (preenchido pela gestão no contrato)
+  const cub = isPrime ? null : args.cub;
   const date = args.date ?? new Date();
-  const empreendimento = isAbsoluto
+  const empreendimento = isPrime
+    ? 'Será edificado na Avenida Independência, nº 1435, bairro E, Campo Bom/RS, CEP 93700-000, no imóvel devidamente descrito na matrícula geral sob o nº 29.593 do Registro de Imóveis de Campo Bom/RS.\nDescrição sucinta do empreendimento: O condomínio PRIME RESIDENCE terá fins exclusivamente residenciais e constituir-se-á de 01 (uma) torre única com 05 (cinco) pavimentos de 02 (dois) apartamentos cada, totalizando 10 (dez) apartamentos de 02 (dois) dormitórios, sendo 01 (uma) suíte, cada um com depósito e box de estacionamento coberto. Área de lazer composta por espaço gourmet, fitness center, kids place, solarium, green área e bicicletário.\na) A PROMITENTE VENDEDORA está implantando, sobre o terreno descrito e caracterizado acima, o empreendimento ali também descrito, no qual faz(em) parte a(s) unidade(s) objeto(s) da presente promessa de compra e venda, indicados no item 04.'
+    : isAbsoluto
     ? 'Será edificado sob o LOTE nº 04 da rua Sebastião Gonçalves Filho, 728 com área superficial de 375m² devidamente descrito na matrícula sob o nº 13.892 do Registro de Imóveis da Comarca de Porto Belo/SC e o LOTE nº 16 da avenida Francisco Severiano dos Santos, 717 com área superficial de 375m² devidamente descrito na matrícula sob o nº 13.904 do Registro de Imóveis da Comarca de Porto Belo/SC.\nTotal da metragem superficial de 750m², com frentes para as ruas mencionadas acima, sem benfeitorias.\nRegistro da Incorporação Imobiliária: deverá ser feita em até 180 (cento e oitenta) dias após a aprovação total dos projetos nos órgãos competentes, sendo que o projeto arquitetônico já se encontra aprovado, tramitando no processo sob o nº 6959/2025 no Município de Porto Belo/SC e também tramitando junto ao Corpo de Bombeiros responsável.\nDescrição sucinta de empreendimento: O condomínio ABSOLUTO, terá fins, exclusivamente residenciais e comerciais e constituir-se-à de 01 (uma) torre residencial, constituída de pavimento térreo com hall de entrada, loja e box de estacionamento com rampa de acesso e vaga PCD – G1, G2 e G3.\nÁrea/embasamento que será feito a área de lazer do empreendimento, composta pela seguinte infraestrutura: salão de festas, academia, brinquedoteca, bangalôs, piscina com raia integrada, piscina infantil e adulto, prainha, deck solarium, gourmet externo, coworking, smart market, bar molhado, estar pergolado, estar com poltronas, estar com mesas externas, estar float, lavanderia, pet place, pizza wine bar, fireplace. Dez andares tipo composto de 01 apartamento de frente com 02 dormitórios, 04 studios de meio e 01 apartamento de fundos com 02 dormitórios. Um andar de loft.\na) A PROMITENTE VENDEDORA está implantando, sobre o terreno descrito e caracterizado acima, o empreendimento ali também descrito, no qual faz(em) parte a(s) unidade(s) objeto(s) da presente promessa de compra e venda, indicados no item 04.'
     : `O empreendimento ${developmentName.toUpperCase()} será edificado no terreno descrito no memorial de incorporação, com matrícula, endereço e registro da incorporação a serem indicados pela PROMITENTE VENDEDORA.\na) A PROMITENTE VENDEDORA está implantando, sobre o terreno, o empreendimento no qual faz(em) parte a(s) unidade(s) objeto(s) da presente promessa de compra e venda, indicados no item 04.`;
 
@@ -257,7 +264,7 @@ export function yesContractClauses(args: {
 
   const corretor = `o) As partes declaram que a presente negociação foi intermediada pelo(a) corretor(a) de imóveis ${blank(rep.fullName)}${rep.creci ? `, CRECI ${rep.creci}` : ', CRECI ________'}.`;
 
-  return [
+  const clauses: Clause[] = [
     { heading: '1. PROMITENTE VENDEDORA', body: vendedoraText(company) },
     {
       heading: '2. PROMITENTE(S) COMPRADOR(A, ES, AS)',
@@ -265,11 +272,13 @@ export function yesContractClauses(args: {
         `${compradorText(client)}\n\nTodos os termos acima definidos, quando usados de forma singular, no âmbito deste contrato e seus anexos significarão as forma plural e vice-versa. Outrossim, independente da qualificação de gênero das partes, tratar-se-à sempre como A PROMITENTE VENDEDORA e A PROMITENTE COMPRADORA.\nPelo presente instrumento particular, as partes ajustam este INSTRUMENTO PARTICULAR DE CONTRATO DE PROMESSA DE COMPRA E VENDA E OUTRAS AVENÇAS, com observância das normas dispostas nos artigos 481 e seguintes, do Código Civil, e Lei Federal n° 4.591/64, regido pelas Cláusulas e condições seguintes:`,
     },
     { heading: '3. EMPREENDIMENTO', body: empreendimento },
-    { heading: '4. UNIDADE(S) OBJETO(S) DA PROMESSA DE COMPRA E VENDA', body: `${unidadeText(unit, record)}\n\n${boxText(unit, flow.motoBox > 0)}\n\n${alteracoes}` },
+    { heading: '4. UNIDADE(S) OBJETO(S) DA PROMESSA DE COMPRA E VENDA', body: isPrime ? `${primeUnidadeText(record)}\n\n${alteracoes}` : `${unidadeText(unit, record)}\n\n${boxText(unit, flow.motoBox > 0)}\n\n${alteracoes}` },
     { heading: '5. PREÇO E CONDIÇÕES DE PAGAMENTO', body: `${precoText(flow, record, company, cub, date)}\n\n${corretor}` },
     {
       heading: '6. PRAZO DE INÍCIO E CONCLUSÃO DAS OBRAS',
-      body: isAbsoluto
+      body: isPrime
+        ? `As obras encontram-se em andamento, ficando a conclusão física das unidades prevista para ${PRIME_DELIVERY}.`
+        : isAbsoluto
         ? 'O início das obras está previsto para o mês de novembro de 2026, ficando condicionado à liberação do alvará de construção – após a liberação a PROMITENTE VENDEDORA tem até 30 (trinta) dias para iniciar as obras, ficando a conclusão física das unidades prevista para dezembro de 2029.'
         : 'O início das obras e a conclusão física das unidades seguirão o cronograma informado pela PROMITENTE VENDEDORA no memorial do empreendimento, condicionados à liberação do alvará de construção.',
     },
@@ -280,9 +289,29 @@ export function yesContractClauses(args: {
     },
     {
       heading: 'ANEXO I – LOCALIZAÇÃO DO BOX DE ESTACIONAMENTO',
-      body: `Box: ${unit?.box && unit.box !== '—' ? unit.box : '____'}. O mapa de situação e localização do box, rubricado pelas partes, integra este contrato.`,
+      body: `Box: ${isPrime ? getPrimeUnit(record.unitId)?.box || '____' : unit?.box && unit.box !== '—' ? unit.box : '____'}. O mapa de situação e localização do box, rubricado pelas partes, integra este contrato.`,
     },
   ];
+  return isPrime ? clauses.map((c) => ({ heading: c.heading, body: localizePrime(c.body) })) : clauses;
+}
+
+/** Prime (Campo Bom/RS): cidade, foro, índice de correção e prazo de entrega do empreendimento. */
+function localizePrime(text: string): string {
+  return text
+    .replace(/CUB\/SC \(Sinduscon\/SC\)/g, 'CUB R16-A (Sinduscon/RS)')
+    .replace(/CUB\/SC/g, 'CUB R16-A/RS')
+    .replace(/Porto Belo\/SC/g, 'Campo Bom/RS')
+    .replace(new RegExp(DELIVERY, 'g'), PRIME_DELIVERY);
+}
+
+function primeUnidadeText(record: ContractRecord): string {
+  const u = getPrimeUnit(record.unitId);
+  if (!u) return `a) A unidade de nº ${blank(record.manualUnit?.label || record.unitId)}, com as características constantes do memorial descritivo do empreendimento.`;
+  const area = `${PRIME_AREA.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}m²`;
+  return (
+    `a) A unidade, sendo 01 APARTAMENTO de nº ${u.id} – localizado no ${u.floor}º pavimento, ${u.side === 'Frente' ? 'de frente' : 'de fundos'}, possuindo internamente: living integrado – sala e cozinha, 02 dormitórios, sendo 01 suíte, banheiro social, área privativa aproximada de ${area}, com o DEPÓSITO de nº ${u.deposit}. Todas as frações podem sofrer variação mínima de tamanho em virtude do desmembramento.\n\n` +
+    `b) O box de estacionamento de nº ${u.box} – coberto, compatível com 01 (um) veículo de passeio de médio porte. O(A, S) PROMITENTE(S) COMPRADOR(A, ES, AS) declara(m) estar(em) ciente(s) e de acordo com o tamanho e a localização do box (sujeito a alterações de tamanho), fazendo parte integrante deste contrato o mapa de situação e localização do box, rubricado pelas partes.`
+  );
 }
 
 // Cláusulas 7 a 24 do modelo (texto fixo).

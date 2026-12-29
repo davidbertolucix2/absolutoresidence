@@ -1,6 +1,7 @@
 import { formatArea, formatBRL, getUnit, KIND_LABEL, tableMeta, type Unit } from '../data/units';
 import { computeFlow, dacaoTitle, flowTitle, type FlowResult } from '../data/payment';
 import { BRAND, getDevelopment, type Development } from '../data/developments';
+import { getPrimeUnit } from '../data/prime';
 import type { Client, CompanyInfo, ContractRecord, RepProfile } from './types';
 import { contractCommission } from './commission';
 import { DEFAULT_COMPANY } from './seed';
@@ -45,6 +46,21 @@ export function unitDescriptor(record: ContractRecord): { unit: Unit | null; dev
         ],
       };
     }
+  }
+  const prime = development.id === 'prime' ? getPrimeUnit(record.unitId) : undefined;
+  if (prime) {
+    return {
+      unit: null,
+      development,
+      label: `Apartamento ${prime.id}`,
+      facts: [
+        { label: 'Unidade', value: prime.id },
+        { label: 'Pavimento', value: `${prime.floor}º · ${prime.side.toLowerCase()}` },
+        { label: 'Tipologia', value: '2 dormitórios · 1 suíte' },
+        { label: 'Área', value: `aprox. ${formatArea(prime.area)}` },
+        { label: 'Box · depósito', value: `${prime.box} · ${prime.deposit}` },
+      ],
+    };
   }
   const manual = record.manualUnit;
   return {
@@ -99,6 +115,7 @@ export function buildContract(
     unit: info.unit,
     developmentName: info.development.name,
     isAbsoluto,
+    developmentId: info.development.id,
     cub: tableMeta().cub,
   });
   return {

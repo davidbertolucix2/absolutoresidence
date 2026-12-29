@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { applyLiveTable } from './data/units';
+import { applyPrimeTable } from './data/prime';
 import { loadAuthConfig } from './comercial/googleAuth';
 import { setDemoMode } from './comercial/auth';
 import './styles.css';
@@ -42,10 +43,24 @@ async function loadLiveTable() {
   }
 }
 
+async function loadPrimeTable() {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1500);
+    const res = await fetch('/api/tables?dev=prime', { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const body = await res.json();
+    if (body && body.units && Object.keys(body.units).length) applyPrimeTable({ units: body.units, updatedAt: body.updatedAt ?? null });
+  } catch {
+    /* usa a tabela embutida */
+  }
+}
+
 // Sem modo demonstração: cada um entra com a própria conta (corretor ou gestão), sempre.
 async function loadAuth() {
   setDemoMode(false);
   await loadAuthConfig();
 }
 
-Promise.allSettled([loadLiveTable(), loadAuth()]).finally(() => createRoot(document.getElementById('root')!).render(<App />));
+Promise.allSettled([loadLiveTable(), loadPrimeTable(), loadAuth()]).finally(() => createRoot(document.getElementById('root')!).render(<App />));
